@@ -221,3 +221,26 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+TestResults/
+
+# Native build output
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+compile_commands.json
+*.vcxproj
+*.vcxproj.filters
+*.sln
+
+# Local tooling
+.vs/
+.idea/
