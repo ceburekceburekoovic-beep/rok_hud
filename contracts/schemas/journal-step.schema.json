@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://rok-hud.example/contracts/journal-step.schema.json",
+  "$id": "urn:rok-hud:contracts:journal-step:v1",
   "title": "Journal step",
   "type": "object",
   "additionalProperties": false,
@@ -54,10 +54,10 @@
       }
     },
     "before_state": {
-      "description": "Provider-defined canonical state snapshot; must be schema-validated by the provider contract."
+      "$ref": "#/$defs/state_envelope"
     },
     "expected_state": {
-      "description": "Provider-defined canonical expected state; must be schema-validated by the provider contract."
+      "$ref": "#/$defs/state_envelope"
     },
     "phase": {
       "enum": [
@@ -80,11 +80,43 @@
       ]
     },
     "compensation_spec": {
-      "type": [
-        "object",
-        "null"
-      ],
-      "additionalProperties": true
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "strategy",
+            "provider_id",
+            "op_code",
+            "params"
+          ],
+          "properties": {
+            "strategy": {
+              "enum": [
+                "provider_operation",
+                "snapshot_restore",
+                "package_restore"
+              ]
+            },
+            "provider_id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{1,63}$"
+            },
+            "op_code": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]{1,63}$"
+            },
+            "params": {
+              "type": "object",
+              "description": "Provider-specific parameters. The selected provider must validate this object against its own operation schema.",
+              "additionalProperties": true
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "idempotency_key": {
       "type": "string",
@@ -94,6 +126,43 @@
     "created_at_utc": {
       "type": "string",
       "format": "date-time"
+    }
+  },
+  "$defs": {
+    "state_envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "encoding",
+        "schema_version",
+        "sha256",
+        "value"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Provider-defined state kind, validated against the provider contract."
+        },
+        "encoding": {
+          "const": "json"
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$",
+          "description": "SHA-256 of the canonical JSON representation of value."
+        },
+        "value": {
+          "description": "Provider-defined canonical JSON state. The provider contract validates its structure."
+        }
+      }
     }
   },
   "allOf": [
@@ -112,6 +181,16 @@
         "properties": {
           "compensation_spec": {
             "type": "null"
+          }
+        }
+      },
+      "else": {
+        "required": [
+          "compensation_spec"
+        ],
+        "properties": {
+          "compensation_spec": {
+            "type": "object"
           }
         }
       }
