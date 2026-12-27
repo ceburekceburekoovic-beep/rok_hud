@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -251,13 +253,33 @@ public static class ContractJson
         {
             var kind = property.Value.ValueKind;
             var valid = kind is JsonValueKind.String or JsonValueKind.True or JsonValueKind.False ||
-                        (kind == JsonValueKind.Number && property.Value.TryGetInt64(out _));
+                        (kind == JsonValueKind.Number && IsJsonInteger(property.Value));
             if (!valid)
             {
                 throw new JsonException(
                     $"{propertyName}.{property.Name} must be a string, integer, or boolean scalar.");
             }
         }
+    }
+
+    private static bool IsJsonInteger(JsonElement value)
+    {
+        if (value.ValueKind != JsonValueKind.Number)
+            return false;
+
+        if (value.TryGetInt64(out _))
+            return true;
+
+        // JSON Schema's "integer" is mathematical: 1.0 and 1e2 are integers,
+        // while 1.5 is not. Preserve that meaning without accepting null/float values.
+        if (value.TryGetDecimal(out var decimalValue))
+            return decimal.Truncate(decimalValue) == decimalValue;
+
+        return BigInteger.TryParse(
+            value.GetRawText(),
+            NumberStyles.Integer,
+            CultureInfo.InvariantCulture,
+            out _);
     }
 
     private static JsonSerializerOptions CreateSerializerOptions()

@@ -32,6 +32,10 @@ public sealed class ContractSchemaCompatibilityTests
             }));
         AssertInvalid("provider-request.schema.json",
             Mutate(ProviderRequestJson(), root => root["payload"] = new JsonArray("not", "an", "object")));
+        AssertInvalid("provider-request.schema.json",
+            Mutate(ProviderRequestJson(), root => root["resource_scope"]!["quota"] = 1.5m));
+        AssertInvalid("provider-request.schema.json",
+            Mutate(ProviderRequestJson(), root => root["resource_scope"]!["quota"] = (JsonNode?)null));
     }
 
     [Fact]
@@ -48,6 +52,10 @@ public sealed class ContractSchemaCompatibilityTests
             }));
         AssertInvalid("journal-step.schema.json",
             Mutate(JournalStepJson(), root => root["phase"] = "unknown"));
+        AssertInvalid("journal-step.schema.json",
+            Mutate(JournalStepJson(), root => root["target_resource"]!["revision"] = 1.5m));
+        AssertInvalid("journal-step.schema.json",
+            Mutate(JournalStepJson(), root => root["target_resource"]!["revision"] = (JsonNode?)null));
     }
 
     [Fact]
@@ -73,6 +81,14 @@ public sealed class ContractSchemaCompatibilityTests
             Mutate(JournalStepJson(), root => root["before_state"]!["encoding"] = "xml").ToJsonString()));
         Assert.Throws<JsonException>(() => ContractJson.Deserialize<JournalStep>(
             Mutate(JournalStepJson(), root => root["target_resource"]!["user"] = new JsonObject { ["x"] = 1 }).ToJsonString()));
+        Assert.Throws<JsonException>(() => ContractJson.Deserialize<ProviderRequest>(
+            Mutate(ProviderRequestJson(), root => root["resource_scope"]!["quota"] = 1.5m).ToJsonString()));
+        Assert.Throws<JsonException>(() => ContractJson.Deserialize<ProviderRequest>(
+            Mutate(ProviderRequestJson(), root => root["resource_scope"]!["quota"] = (JsonNode?)null).ToJsonString()));
+        Assert.Throws<JsonException>(() => ContractJson.Deserialize<JournalStep>(
+            Mutate(JournalStepJson(), root => root["target_resource"]!["revision"] = 1.5m).ToJsonString()));
+        Assert.Throws<JsonException>(() => ContractJson.Deserialize<JournalStep>(
+            Mutate(JournalStepJson(), root => root["target_resource"]!["revision"] = (JsonNode?)null).ToJsonString()));
     }
 
     private static void AssertValid(string schemaName, string json)
@@ -87,7 +103,8 @@ public sealed class ContractSchemaCompatibilityTests
     private static void AssertInvalid(string schemaName, JsonObject instance)
     {
         var schema = JsonSchema.FromFile(Path.Combine(SchemaDirectory, schemaName));
-        var result = schema.Evaluate(instance,
+        using var document = JsonDocument.Parse(instance.ToJsonString());
+        var result = schema.Evaluate(document.RootElement,
             new EvaluationOptions { RequireFormatValidation = true });
         Assert.False(result.IsValid, $"{schemaName} unexpectedly accepted {instance}");
     }
