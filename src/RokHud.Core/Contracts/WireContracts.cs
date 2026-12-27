@@ -22,10 +22,6 @@ public enum RevalidationSignal
     EvidenceIncomplete
 }
 
-/// <summary>
-/// Exact .NET representation of contracts/schemas/provider-request.schema.json.
-/// Caller identity is intentionally absent; Broker derives it from OS/IPC context.
-/// </summary>
 public sealed record ProviderRequest
 {
     public required string SchemaVersion { get; init; }
@@ -41,7 +37,6 @@ public sealed record ProviderRequest
     public required JsonElement Payload { get; init; }
 }
 
-/// <summary>Exact representation of the state_envelope definition in journal-step.schema.json.</summary>
 public sealed record StateEnvelope
 {
     public required string Kind { get; init; }
@@ -51,7 +46,6 @@ public sealed record StateEnvelope
     public required JsonElement Value { get; init; }
 }
 
-/// <summary>Exact representation of compensation_spec in journal-step.schema.json.</summary>
 public sealed record WireCompensationSpec
 {
     public required CompensationStrategy Strategy { get; init; }
@@ -64,7 +58,6 @@ public sealed record WireCompensationSpec
     public required JsonElement Parameters { get; init; }
 }
 
-/// <summary>Exact representation of contracts/schemas/journal-step.schema.json.</summary>
 public sealed record JournalStep
 {
     public required string SchemaVersion { get; init; }
@@ -117,7 +110,6 @@ public sealed record FingerprintRevalidation
     public string? Notes { get; init; }
 }
 
-/// <summary>Exact representation of contracts/schemas/install-fingerprint.schema.json.</summary>
 public sealed record InstallFingerprint
 {
     public required string SchemaVersion { get; init; }
@@ -132,6 +124,7 @@ public sealed record OfflineProfileChecks
     public required bool ProfileDirectoryExists { get; init; }
     public required bool PathWithinTargetVolume { get; init; }
     public required bool NoUnsafeReparseEscape { get; init; }
+
     [JsonPropertyName("ntuser_dat_exists")]
     public required bool NtUserDatExists { get; init; }
 
@@ -140,9 +133,6 @@ public sealed record OfflineProfileChecks
     public required bool IntegrityVerified { get; init; }
 }
 
-/// <summary>
-/// Report fields only; Recovery Runtime must independently execute and verify every check.
-/// </summary>
 public sealed record OfflineProfileTarget
 {
     public required string SchemaVersion { get; init; }
@@ -158,18 +148,116 @@ public sealed record OfflineProfileTarget
     public required OfflineProfileChecks Checks { get; init; }
 }
 
+/// <summary>
+/// Strict JSON boundary for the four v1 wire contracts. This enforces invariants
+/// that are easy to violate through permissive CLR types; full schema conformance
+/// is also tested against the repository's Draft 2020-12 schemas.
+/// </summary>
 public static class ContractJson
 {
     private static readonly JsonSerializerOptions SerializerOptions = CreateSerializerOptions();
 
-    public static string Serialize<T>(T value) =>
-        JsonSerializer.Serialize(value, SerializerOptions);
+    public static string Serialize<T>(T value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        var json = JsonSerializer.Serialize(value, SerializerOptions);
+        ValidateWireJson<T>(json);
+        return json;
+    }
 
     public static T Deserialize<T>(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
+        ValidateWireJson<T>(json);
         return JsonSerializer.Deserialize<T>(json, SerializerOptions)
             ?? throw new JsonException($"JSON payload for {typeof(T).Name} cannot be null.");
+    }
+
+    private static void ValidateWireJson<T>(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        var root = document.RootElement;
+
+        if (typeof(T) == typeof(ProviderRequest))
+        {
+            RequireSchemaVersion(root);
+            RequireObject(root, "payload");
+            RequireScalarObject(root, "resource_scope");
+        }
+        else if (typeof(T) == typeof(JournalStep))
+        {
+            RequireSchemaVersion(root);
+            RequireScalarObject(root, "target_resource");
+            RequireStateEnvelope(root, "before_state");
+            RequireStateEnvelope(root, "expected_state");
+        }
+        else if (typeof(T) == typeof(InstallFingerprint) ||
+                 typeof(T) == typeof(OfflineProfileTarget))
+        {
+            RequireSchemaVersion(root);
+        }
+    }
+
+    private static void RequireSchemaVersion(JsonElement root)
+    {
+        if (root.ValueKind != JsonValueKind.Object ||
+            !root.TryGetProperty("schema_version", out var version) ||
+            version.ValueKind != JsonValueKind.String ||
+            version.GetString() != "1.0")
+        {
+            throw new JsonException("schema_version must be exactly '1.0'.");
+        }
+    }
+
+    private static void RequireStateEnvelope(JsonElement root, string propertyName)
+    {
+        if (!root.TryGetProperty(propertyName, out var envelope) ||
+            envelope.ValueKind != JsonValueKind.Object ||
+            !envelope.TryGetProperty("encoding", out var encoding) ||
+            encoding.ValueKind != JsonValueKind.String ||
+            encoding.GetString() != "json")
+        {
+            throw new JsonException($"{propertyName}.encoding must be exactly 'json'.");
+        }
+
+        if (!envelope.TryGetProperty("schema_version", out var version) ||
+            version.ValueKind != JsonValueKind.String ||
+            string.IsNullOrEmpty(version.GetString()) ||
+            version.GetString()!.Length > 32)
+        {
+            throw new JsonException($"{propertyName}.schema_version must contain 1 to 32 characters.");
+        }
+    }
+
+    private static void RequireObject(JsonElement parent, string propertyName)
+    {
+        if (!parent.TryGetProperty(propertyName, out var value) ||
+            value.ValueKind != JsonValueKind.Object)
+        {
+            throw new JsonException($"{propertyName} must be a JSON object.");
+        }
+    }
+
+    private static void RequireScalarObject(JsonElement parent, string propertyName)
+    {
+        if (!parent.TryGetProperty(propertyName, out var value) ||
+            value.ValueKind != JsonValueKind.Object ||
+            !value.EnumerateObject().Any())
+        {
+            throw new JsonException($"{propertyName} must be a non-empty JSON object.");
+        }
+
+        foreach (var property in value.EnumerateObject())
+        {
+            var kind = property.Value.ValueKind;
+            var valid = kind is JsonValueKind.String or JsonValueKind.True or JsonValueKind.False ||
+                        (kind == JsonValueKind.Number && property.Value.TryGetInt64(out _));
+            if (!valid)
+            {
+                throw new JsonException(
+                    $"{propertyName}.{property.Name} must be a string, integer, or boolean scalar.");
+            }
+        }
     }
 
     private static JsonSerializerOptions CreateSerializerOptions()
@@ -201,9 +289,7 @@ public static class ContractJson
             JsonSerializerOptions options)
         {
             if (reader.TokenType != JsonTokenType.String)
-            {
                 throw new JsonException("Fingerprint status must be a string.");
-            }
 
             return reader.GetString() switch
             {
