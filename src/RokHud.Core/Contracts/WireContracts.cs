@@ -132,7 +132,10 @@ public sealed record OfflineProfileChecks
     public required bool ProfileDirectoryExists { get; init; }
     public required bool PathWithinTargetVolume { get; init; }
     public required bool NoUnsafeReparseEscape { get; init; }
+    [JsonPropertyName("ntuser_dat_exists")]
     public required bool NtUserDatExists { get; init; }
+
+    [JsonPropertyName("ntuser_dat_is_regular_file")]
     public required bool NtUserDatIsRegularFile { get; init; }
     public required bool IntegrityVerified { get; init; }
 }
