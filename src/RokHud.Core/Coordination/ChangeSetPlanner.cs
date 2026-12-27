@@ -23,6 +23,7 @@ public sealed record PlannedStep
     public required string StepId { get; init; }
     public required string LocalId { get; init; }
     public required ProviderRequest Request { get; init; }
+    public required string IdempotencyKey { get; init; }
     public required IReadOnlyList<string> DependsOnStepIds { get; init; }
     public required Compensability Compensability { get; init; }
     public CompensationSpec? Compensation { get; init; }
@@ -75,6 +76,7 @@ public sealed class ChangeSetPlanner
                 StepId = stepIds[localId],
                 LocalId = localId,
                 Request = operation.Request,
+                IdempotencyKey = operation.Request.IdempotencyKey,
                 DependsOnStepIds = operation.DependsOn
                     .Select(dependencyId => stepIds[dependencyId])
                     .ToArray(),
@@ -122,6 +124,17 @@ public sealed class ChangeSetPlanner
                 continue;
             }
 
+            if (!Enum.IsDefined(operation.Compensability))
+            {
+                errors.Add($"Operation '{operation.LocalId}' has an unknown compensability value.");
+            }
+
+            if (operation.DependsOn is null || operation.ConflictsWith is null)
+            {
+                errors.Add($"Operation '{operation.LocalId}' has a null dependency or conflict list.");
+                continue;
+            }
+
             if (operation.Request is null)
             {
                 errors.Add($"Operation '{operation.LocalId}' requires a provider request.");
@@ -157,9 +170,18 @@ public sealed class ChangeSetPlanner
 
         foreach (var operation in byId.Values)
         {
+            var seenDependencies = new HashSet<string>(StringComparer.Ordinal);
             foreach (var dependency in operation.DependsOn)
             {
-                if (!byId.ContainsKey(dependency))
+                if (string.IsNullOrWhiteSpace(dependency))
+                {
+                    errors.Add($"Operation '{operation.LocalId}' has an empty dependency ID.");
+                }
+                else if (!seenDependencies.Add(dependency))
+                {
+                    errors.Add($"Operation '{operation.LocalId}' repeats dependency '{dependency}'.");
+                }
+                else if (!byId.ContainsKey(dependency))
                 {
                     errors.Add($"Operation '{operation.LocalId}' depends on unknown operation '{dependency}'.");
                 }
@@ -169,9 +191,18 @@ public sealed class ChangeSetPlanner
                 }
             }
 
+            var seenConflicts = new HashSet<string>(StringComparer.Ordinal);
             foreach (var conflict in operation.ConflictsWith)
             {
-                if (!byId.ContainsKey(conflict))
+                if (string.IsNullOrWhiteSpace(conflict))
+                {
+                    errors.Add($"Operation '{operation.LocalId}' has an empty conflict ID.");
+                }
+                else if (!seenConflicts.Add(conflict))
+                {
+                    errors.Add($"Operation '{operation.LocalId}' repeats conflict '{conflict}'.");
+                }
+                else if (!byId.ContainsKey(conflict))
                 {
                     errors.Add($"Operation '{operation.LocalId}' conflicts with unknown operation '{conflict}'.");
                 }
@@ -196,6 +227,7 @@ public sealed class ChangeSetPlanner
 
     private static bool IsValidCompensation(CompensationSpec? compensation) =>
         compensation is not null &&
+        Enum.IsDefined(compensation.Strategy) &&
         !string.IsNullOrWhiteSpace(compensation.ProviderId) &&
         !string.IsNullOrWhiteSpace(compensation.OperationCode);
 
