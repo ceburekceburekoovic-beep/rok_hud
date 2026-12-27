@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://rok-hud.example/contracts/offline-profile-target.schema.json",
+  "$id": "urn:rok-hud:contracts:offline-profile-target:v1",
   "title": "Offline Windows user profile target",
-  "description": "Resolved target for a user-scoped offline registry operation. Resolution must be performed from the selected installation's ProfileList.",
+  "description": "Resolved target for a user-scoped offline registry operation. Resolution must be performed from the selected installation's ProfileList. This document describes required runtime checks; its contents are not proof that those checks were executed.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -45,6 +45,7 @@
     },
     "checks": {
       "type": "object",
+      "description": "Required check results/report fields only. Recovery Runtime must independently perform and verify every check against the actual offline installation and filesystem; caller-supplied true values are never accepted as evidence.",
       "additionalProperties": false,
       "required": [
         "sid_matches_profile_list",
