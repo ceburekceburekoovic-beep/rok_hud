@@ -235,7 +235,8 @@ public sealed class ChangeSetPlanner
         compensation is not null &&
         Enum.IsDefined(compensation.Strategy) &&
         !string.IsNullOrWhiteSpace(compensation.ProviderId) &&
-        !string.IsNullOrWhiteSpace(compensation.OperationCode);
+        !string.IsNullOrWhiteSpace(compensation.OperationCode) &&
+        compensation.Parameters is not null;
 
     private static bool HasCycle(IReadOnlyDictionary<string, ChangeOperation> operations)
     {

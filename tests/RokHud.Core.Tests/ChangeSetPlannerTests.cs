@@ -251,6 +251,126 @@ public sealed class ChangeSetPlannerTests
         Assert.Throws<JsonException>(() => ContractJson.Deserialize<JournalStep>(json));
     }
 
+    [Fact]
+    public void Plan_RejectsCompensationWithNullParameters()
+    {
+        var operation = Operation("reversible") with
+        {
+            Compensation = new CompensationSpec
+            {
+                Strategy = CompensationStrategy.PackageRestore,
+                ProviderId = "test-provider",
+                OperationCode = "RESTORE_PACKAGE",
+                Parameters = null!
+            }
+        };
+
+        var exception = Assert.Throws<ChangeSetValidationException>(() =>
+            _planner.Plan(new ChangeSet { Operations = [operation] }));
+
+        Assert.Contains(exception.Errors, error => error.Contains("compensation", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void ContractJson_UsesFingerprintAndOfflineProfileSchemaNames()
+    {
+        var fingerprint = new InstallFingerprint
+        {
+            SchemaVersion = "1.0",
+            InstallationId = Guid.NewGuid(),
+            Evidence = new InstallFingerprintEvidence
+            {
+                WindowsVolume = new WindowsVolumeEvidence
+                {
+                    VolumeGuid = "\\\\?\\Volume{sample}\\",
+                    PartitionGuid = null,
+                    FilesystemLabel = "Windows"
+                },
+                InstallationImageSampleSha256 = null,
+                WindowsEdition = "Windows 11 Pro",
+                WindowsBuild = "26100",
+                InstallDateUtc = null,
+                BaselineManifestSha256 = new string('b', 64)
+            },
+            Revalidation = new FingerprintRevalidation
+            {
+                Status = FingerprintStatus.NeedsRevalidation,
+                Signals = [RevalidationSignal.PossibleDiskClone],
+                CheckedAtUtc = DateTimeOffset.Parse("2026-12-27T18:00:00Z")
+            }
+        };
+
+        using var fingerprintDocument = JsonDocument.Parse(ContractJson.Serialize(fingerprint));
+        var fingerprintRoot = fingerprintDocument.RootElement;
+        Assert.True(fingerprintRoot.TryGetProperty("installation_id", out _));
+        Assert.True(fingerprintRoot.TryGetProperty("evidence", out var evidence));
+        Assert.True(evidence.TryGetProperty("windows_volume", out _));
+        Assert.Equal("NeedsRevalidation", fingerprintRoot
+            .GetProperty("revalidation").GetProperty("status").GetString());
+        Assert.Equal("possible_disk_clone", fingerprintRoot
+            .GetProperty("revalidation").GetProperty("signals")[0].GetString());
+
+        var offlineTarget = new OfflineProfileTarget
+        {
+            SchemaVersion = "1.0",
+            InstallationId = Guid.NewGuid(),
+            Sid = "S-1-5-21-1-2-3-1001",
+            ProfileListKey = "S-1-5-21-1-2-3-1001",
+            ProfileImagePath = "D:\\Users\\Test",
+            ResolvedProfilePath = "D:\\Users\\Test",
+            NtUserDat = "D:\\Users\\Test\\NTUSER.DAT",
+            Checks = new OfflineProfileChecks
+            {
+                SidMatchesProfileList = true,
+                ProfileDirectoryExists = true,
+                PathWithinTargetVolume = true,
+                NoUnsafeReparseEscape = true,
+                NtUserDatExists = true,
+                NtUserDatIsRegularFile = true,
+                IntegrityVerified = true
+            }
+        };
+
+        using var offlineDocument = JsonDocument.Parse(ContractJson.Serialize(offlineTarget));
+        var offlineRoot = offlineDocument.RootElement;
+        Assert.True(offlineRoot.TryGetProperty("profile_list_key", out _));
+        Assert.True(offlineRoot.TryGetProperty("profile_image_path", out _));
+        Assert.True(offlineRoot.TryGetProperty("resolved_profile_path", out _));
+        Assert.True(offlineRoot.TryGetProperty("ntuser_dat", out _));
+        var checks = offlineRoot.GetProperty("checks");
+        Assert.True(checks.TryGetProperty("ntuser_dat_exists", out _));
+        Assert.True(checks.TryGetProperty("ntuser_dat_is_regular_file", out _));
+    }
+
+    [Fact]
+    public void ProviderRequestCodec_RoundTripsSchemaEnvelope()
+    {
+        var request = new ProviderRequest
+        {
+            SchemaVersion = "1.0",
+            RequestId = Guid.NewGuid(),
+            SessionToken = new string('s', 32),
+            Nonce = new string('n', 16),
+            ProviderId = "appearance",
+            OperationCode = "SET_THEME",
+            ResourceScope = new Dictionary<string, JsonElement>
+            {
+                ["user"] = JsonSerializer.SerializeToElement("current")
+            },
+            Payload = JsonSerializer.SerializeToElement(new { theme_id = "dark" })
+        };
+
+        var json = ContractJson.Serialize(request);
+        var roundTrip = ProviderRequestCodec.DeserializeStrict(json);
+
+        Assert.Equal(request.RequestId, roundTrip.RequestId);
+        using var document = JsonDocument.Parse(json);
+        Assert.True(document.RootElement.TryGetProperty("op_code", out _));
+        Assert.True(document.RootElement.TryGetProperty("resource_scope", out _));
+        Assert.True(document.RootElement.TryGetProperty("payload", out _));
+        Assert.False(document.RootElement.TryGetProperty("caller_identity", out _));
+    }
+
     private static ChangeOperation Operation(
         string id,
         IReadOnlyList<string>? dependsOn = null,
