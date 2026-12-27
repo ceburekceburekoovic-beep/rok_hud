@@ -1,4 +1,5 @@
 using RokHud.Core;
+using Xunit;
 
 namespace RokHud.Core.Tests;
 
