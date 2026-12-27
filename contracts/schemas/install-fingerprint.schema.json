@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rok-hud.example/contracts/install-fingerprint.schema.json",
+  "title": "Windows installation fingerprint",
+  "description": "Composite heuristic evidence for associating a baseline with a Windows installation. This is not a cryptographic machine identity.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "installation_id",
+    "evidence",
+    "revalidation"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "installation_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "windows_volume",
+        "windows_edition",
+        "windows_build",
+        "baseline_manifest_sha256"
+      ],
+      "properties": {
+        "windows_volume": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "volume_guid"
+          ],
+          "properties": {
+            "volume_guid": {
+              "type": "string",
+              "minLength": 1
+            },
+            "partition_guid": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "filesystem_label": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "installation_image_sample_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "windows_edition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "windows_build": {
+          "type": "string",
+          "minLength": 1
+        },
+        "install_date_utc": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "baseline_manifest_sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
+        }
+      }
+    },
+    "revalidation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "signals",
+        "checked_at_utc"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "valid",
+            "NeedsRevalidation",
+            "invalid"
+          ]
+        },
+        "signals": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "fingerprint_mismatch",
+              "possible_disk_clone",
+              "system_volume_changed",
+              "partition_changed",
+              "install_date_changed",
+              "baseline_integrity_failed",
+              "configuration_drift",
+              "evidence_incomplete"
+            ]
+          }
+        },
+        "checked_at_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2048
+        }
+      }
+    }
+  }
+}

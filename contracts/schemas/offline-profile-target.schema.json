@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rok-hud.example/contracts/offline-profile-target.schema.json",
+  "title": "Offline Windows user profile target",
+  "description": "Resolved target for a user-scoped offline registry operation. Resolution must be performed from the selected installation's ProfileList.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "installation_id",
+    "sid",
+    "profile_list_key",
+    "profile_image_path",
+    "resolved_profile_path",
+    "ntuser_dat",
+    "checks"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "installation_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "sid": {
+      "type": "string",
+      "pattern": "^S-1-(?:[0-9]+-){1,14}[0-9]+$"
+    },
+    "profile_list_key": {
+      "type": "string",
+      "pattern": "^S-1-(?:[0-9]+-){1,14}[0-9]+$"
+    },
+    "profile_image_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "resolved_profile_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ntuser_dat": {
+      "type": "string",
+      "minLength": 1
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sid_matches_profile_list",
+        "profile_directory_exists",
+        "path_within_target_volume",
+        "no_unsafe_reparse_escape",
+        "ntuser_dat_exists",
+        "ntuser_dat_is_regular_file",
+        "integrity_verified"
+      ],
+      "properties": {
+        "sid_matches_profile_list": {
+          "const": true
+        },
+        "profile_directory_exists": {
+          "const": true
+        },
+        "path_within_target_volume": {
+          "const": true
+        },
+        "no_unsafe_reparse_escape": {
+          "const": true
+        },
+        "ntuser_dat_exists": {
+          "const": true
+        },
+        "ntuser_dat_is_regular_file": {
+          "const": true
+        },
+        "integrity_verified": {
+          "const": true
+        }
+      }
+    }
+  }
+}

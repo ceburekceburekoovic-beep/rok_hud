@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rok-hud.example/contracts/provider-request.schema.json",
+  "title": "Broker provider request",
+  "description": "Typed request envelope. The Broker must independently authenticate and authorize every request.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "request_id",
+    "session_token",
+    "nonce",
+    "provider_id",
+    "op_code",
+    "resource_scope",
+    "payload"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "request_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "session_token": {
+      "type": "string",
+      "minLength": 32,
+      "maxLength": 512
+    },
+    "nonce": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 256
+    },
+    "provider_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.-]{1,63}$"
+    },
+    "op_code": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{1,63}$"
+    },
+    "resource_scope": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": [
+          "string",
+          "integer",
+          "boolean"
+        ]
+      }
+    },
+    "payload": {
+      "type": "object",
+      "description": "Provider/opcode-specific typed DTO validated against its own schema."
+    }
+  }
+}
