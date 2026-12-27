@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://rok-hud.example/contracts/provider-request.schema.json",
+  "$id": "urn:rok-hud:contracts:provider-request:v1",
   "title": "Broker provider request",
   "description": "Typed request envelope. The Broker must independently authenticate and authorize every request.",
   "type": "object",
