@@ -11,6 +11,10 @@ public sealed class ContractSchemaCompatibilityTests
     private static readonly string SchemaDirectory =
         Path.Combine(AppContext.BaseDirectory, "schemas");
 
+    // Json.Schema registers each schema's $id globally. Load each document once
+    // and reuse it across tests to avoid duplicate-registration failures.
+    private static readonly IReadOnlyDictionary<string, JsonSchema> Schemas = LoadSchemas();
+
     [Fact]
     public void AllWireDtos_ValidateAgainstTheirActualDraft202012Schemas()
     {
@@ -36,6 +40,20 @@ public sealed class ContractSchemaCompatibilityTests
             Mutate(ProviderRequestJson(), root => root["resource_scope"]!["quota"] = 1.5m));
         AssertInvalid("provider-request.schema.json",
             Mutate(ProviderRequestJson(), root => root["resource_scope"]!["quota"] = (JsonNode?)null));
+    }
+
+    [Fact]
+    public void IntegerFields_AcceptMathematicallyIntegralJsonNumbers()
+    {
+        var provider = Mutate(ProviderRequestJson(), root =>
+            root["resource_scope"]!["quota"] = JsonNode.Parse("1.0"));
+        AssertValid("provider-request.schema.json", provider.ToJsonString());
+        AssertBoundaryAccepts<ProviderRequest>(provider);
+
+        var journal = Mutate(JournalStepJson(), root =>
+            root["target_resource"]!["revision"] = JsonNode.Parse("1.0"));
+        AssertValid("journal-step.schema.json", journal.ToJsonString());
+        AssertBoundaryAccepts<JournalStep>(journal);
     }
 
     [Fact]
@@ -93,7 +111,7 @@ public sealed class ContractSchemaCompatibilityTests
 
     private static void AssertValid(string schemaName, string json)
     {
-        var schema = JsonSchema.FromFile(Path.Combine(SchemaDirectory, schemaName));
+        var schema = Schemas[schemaName];
         using var document = JsonDocument.Parse(json);
         var result = schema.Evaluate(document.RootElement,
             new EvaluationOptions { RequireFormatValidation = true });
@@ -102,11 +120,32 @@ public sealed class ContractSchemaCompatibilityTests
 
     private static void AssertInvalid(string schemaName, JsonObject instance)
     {
-        var schema = JsonSchema.FromFile(Path.Combine(SchemaDirectory, schemaName));
+        var schema = Schemas[schemaName];
         using var document = JsonDocument.Parse(instance.ToJsonString());
         var result = schema.Evaluate(document.RootElement,
             new EvaluationOptions { RequireFormatValidation = true });
         Assert.False(result.IsValid, $"{schemaName} unexpectedly accepted {instance}");
+    }
+
+    private static IReadOnlyDictionary<string, JsonSchema> LoadSchemas()
+    {
+        var names = new[]
+        {
+            "provider-request.schema.json",
+            "journal-step.schema.json",
+            "install-fingerprint.schema.json",
+            "offline-profile-target.schema.json"
+        };
+
+        return names.ToDictionary(
+            name => name,
+            name => JsonSchema.FromFile(Path.Combine(SchemaDirectory, name)));
+    }
+
+    private static void AssertBoundaryAccepts<T>(JsonObject instance)
+    {
+        var exception = Record.Exception(() => ContractJson.Deserialize<T>(instance.ToJsonString()));
+        Assert.Null(exception);
     }
 
     private static JsonObject Mutate(string json, Action<JsonObject> mutation)
