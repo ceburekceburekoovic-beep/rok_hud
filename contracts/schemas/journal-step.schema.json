@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rok-hud:contracts:journal-step:v1",
+  "title": "Journal step",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "tx_id",
+    "step_id",
+    "generation_id",
+    "provider_id",
+    "op_code",
+    "target_resource",
+    "before_state",
+    "expected_state",
+    "phase",
+    "compensability",
+    "idempotency_key"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "tx_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "step_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "generation_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "provider_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.-]{1,63}$"
+    },
+    "op_code": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{1,63}$"
+    },
+    "target_resource": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": [
+          "string",
+          "integer",
+          "boolean"
+        ]
+      }
+    },
+    "before_state": {
+      "$ref": "#/$defs/state_envelope"
+    },
+    "expected_state": {
+      "$ref": "#/$defs/state_envelope"
+    },
+    "phase": {
+      "enum": [
+        "Prepared",
+        "Flushed",
+        "Applied",
+        "Verified",
+        "ResultFlushed",
+        "Committed",
+        "Compensating",
+        "Compensated",
+        "Conflict"
+      ]
+    },
+    "compensability": {
+      "enum": [
+        "reversible_by_snapshot",
+        "reversible_by_package",
+        "non_reversible_manual"
+      ]
+    },
+    "compensation_spec": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "strategy",
+            "provider_id",
+            "op_code",
+            "params"
+          ],
+          "properties": {
+            "strategy": {
+              "enum": [
+                "provider_operation",
+                "snapshot_restore",
+                "package_restore"
+              ]
+            },
+            "provider_id": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{1,63}$"
+            },
+            "op_code": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]{1,63}$"
+            },
+            "params": {
+              "type": "object",
+              "description": "Provider-specific parameters. The selected provider must validate this object against its own operation schema.",
+              "additionalProperties": true
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 256
+    },
+    "created_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "$defs": {
+    "state_envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "encoding",
+        "schema_version",
+        "sha256",
+        "value"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Provider-defined state kind, validated against the provider contract."
+        },
+        "encoding": {
+          "const": "json"
+        },
+        "schema_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$",
+          "description": "SHA-256 of the canonical JSON representation of value."
+        },
+        "value": {
+          "description": "Provider-defined canonical JSON state. The provider contract validates its structure."
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "compensability": {
+            "const": "non_reversible_manual"
+          }
+        },
+        "required": [
+          "compensability"
+        ]
+      },
+      "then": {
+        "properties": {
+          "compensation_spec": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "required": [
+          "compensation_spec"
+        ],
+        "properties": {
+          "compensation_spec": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  ]
+}
