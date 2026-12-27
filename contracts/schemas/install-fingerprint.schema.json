@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://rok-hud.example/contracts/install-fingerprint.schema.json",
+  "$id": "urn:rok-hud:contracts:install-fingerprint:v1",
   "title": "Windows installation fingerprint",
   "description": "Composite heuristic evidence for associating a baseline with a Windows installation. This is not a cryptographic machine identity.",
   "type": "object",
