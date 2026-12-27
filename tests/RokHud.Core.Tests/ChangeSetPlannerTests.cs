@@ -27,6 +27,7 @@ public sealed class ChangeSetPlannerTests
         Assert.All(plan.Steps, step => Assert.Equal(plan.TransactionId, step.TransactionId));
         Assert.Equal(plan.Steps[0].StepId, Assert.Single(plan.Steps[1].DependsOnStepIds));
         Assert.All(plan.Steps, step => Assert.False(string.IsNullOrWhiteSpace(step.StepId)));
+        Assert.All(plan.Steps, step => Assert.Equal(step.Request.IdempotencyKey, step.IdempotencyKey));
     }
 
     [Fact]
