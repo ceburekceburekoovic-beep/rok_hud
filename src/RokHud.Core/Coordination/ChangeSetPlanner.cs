@@ -5,7 +5,7 @@ namespace RokHud.Core.Coordination;
 public sealed record ChangeOperation
 {
     public required string LocalId { get; init; }
-    public required ProviderRequest Request { get; init; }
+    public required ProviderOperationRequest Request { get; init; }
     public IReadOnlyList<string> DependsOn { get; init; } = [];
     public IReadOnlyList<string> ConflictsWith { get; init; } = [];
     public required Compensability Compensability { get; init; }
@@ -22,7 +22,7 @@ public sealed record PlannedStep
     public required string TransactionId { get; init; }
     public required string StepId { get; init; }
     public required string LocalId { get; init; }
-    public required ProviderRequest Request { get; init; }
+    public required ProviderOperationRequest Request { get; init; }
     public required string IdempotencyKey { get; init; }
     public required IReadOnlyList<string> DependsOnStepIds { get; init; }
     public required Compensability Compensability { get; init; }
@@ -61,10 +61,10 @@ public sealed class ChangeSetPlanner
             operation => operation.LocalId,
             StringComparer.Ordinal);
         var orderedIds = TopologicalOrder(changeSet.Operations, operationsById);
-        var transactionId = Guid.NewGuid().ToString("N");
+        var transactionId = Guid.NewGuid().ToString("D");
         var stepIds = orderedIds.ToDictionary(
             localId => localId,
-            _ => Guid.NewGuid().ToString("N"),
+            _ => Guid.NewGuid().ToString("D"),
             StringComparer.Ordinal);
 
         var steps = orderedIds.Select(localId =>
@@ -170,6 +170,12 @@ public sealed class ChangeSetPlanner
 
         foreach (var operation in byId.Values)
         {
+            // Invalid collections were already reported above. Do not dereference them again.
+            if (operation.DependsOn is null || operation.ConflictsWith is null)
+            {
+                continue;
+            }
+
             var seenDependencies = new HashSet<string>(StringComparer.Ordinal);
             foreach (var dependency in operation.DependsOn)
             {
