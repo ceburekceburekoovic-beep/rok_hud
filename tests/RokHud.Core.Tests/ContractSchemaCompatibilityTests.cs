@@ -50,6 +50,52 @@ public sealed class ContractSchemaCompatibilityTests
     }
 
     [Fact]
+    public void InstallFingerprint_RoundTripKeepsMissingNotesAbsentAndPreservesDefaultValues()
+    {
+        var originalJson = InstallFingerprintJson();
+        var fingerprint = ContractJson.Deserialize<InstallFingerprint>(originalJson);
+
+        Assert.Null(fingerprint.Revalidation.Notes);
+
+        var roundTripJson = ContractJson.Serialize(fingerprint);
+        using var roundTripDocument = JsonDocument.Parse(roundTripJson);
+        var root = roundTripDocument.RootElement;
+
+        Assert.False(root.GetProperty("revalidation").TryGetProperty("notes", out _));
+
+        // Null-only omission must not suppress meaningful default values.
+        var checks = new OfflineProfileChecks
+        {
+            SidMatchesProfileList = false,
+            ProfileDirectoryExists = false,
+            PathWithinTargetVolume = true,
+            NoUnsafeReparseEscape = false,
+            NtUserDatExists = false,
+            NtUserDatIsRegularFile = true,
+            IntegrityVerified = false
+        };
+        var checksJson = ContractJson.Serialize(new OfflineProfileTarget
+        {
+            SchemaVersion = "1.0",
+            InstallationId = Guid.NewGuid(),
+            Sid = "S-1-5-21-1-2-3-1001",
+            ProfileListKey = "S-1-5-21-1-2-3-1001",
+            ProfileImagePath = @"D:\Users\Test",
+            ResolvedProfilePath = @"D:\Users\Test",
+            NtUserDat = @"D:\Users\Test\NTUSER.DAT",
+            Checks = checks
+        });
+
+        using var checksDocument = JsonDocument.Parse(checksJson);
+        var serializedChecks = checksDocument.RootElement.GetProperty("checks");
+        Assert.False(serializedChecks.GetProperty("sid_matches_profile_list").GetBoolean());
+        Assert.False(serializedChecks.GetProperty("profile_directory_exists").GetBoolean());
+        Assert.False(serializedChecks.GetProperty("no_unsafe_reparse_escape").GetBoolean());
+        Assert.False(serializedChecks.GetProperty("ntuser_dat_exists").GetBoolean());
+        Assert.False(serializedChecks.GetProperty("integrity_verified").GetBoolean());
+    }
+
+    [Fact]
     public void IntegerFields_AcceptMathematicallyIntegralJsonNumbersAndRoundTrip()
     {
         var provider = Mutate(ProviderRequestJson(), root =>
