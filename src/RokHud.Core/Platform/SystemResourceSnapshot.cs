@@ -1,9 +1,13 @@
 namespace RokHud.Core.Platform;
 
 /// <summary>A point-in-time, read-only view of machine resource counters.</summary>
+/// <param name="AvailableLogicalProcessorCount">
+/// Logical processors available to this process, as reported by Environment.ProcessorCount.
+/// This may be lower than the machine-wide count when process affinity is restricted.
+/// </param>
 public sealed record SystemResourceSnapshot(
     DateTimeOffset SampledAtUtc,
-    int LogicalProcessorCount,
+    int AvailableLogicalProcessorCount,
     double? CpuUsagePercent,
     ulong TotalPhysicalMemoryBytes,
     ulong AvailablePhysicalMemoryBytes,
