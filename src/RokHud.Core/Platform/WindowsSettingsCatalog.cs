@@ -26,7 +26,8 @@ public sealed record WindowsSettingsLink(
 public static class WindowsSettingsCatalog
 {
     private static readonly IReadOnlyList<WindowsSettingsLink> Links =
-    [
+        Array.AsReadOnly<WindowsSettingsLink>(
+        [
         new("system-sound", "Звук", "Устройства ввода и вывода звука.", WindowsSettingsCategory.System, "ms-settings:sound"),
         new("system-notifications", "Уведомления", "Управление уведомлениями приложений.", WindowsSettingsCategory.System, "ms-settings:notifications"),
         new("system-focus", "Фокусировка", "Режимы концентрации и уведомления.", WindowsSettingsCategory.System, "ms-settings:quiethours"),
@@ -62,7 +63,7 @@ public static class WindowsSettingsCatalog
         new("maintenance-recovery", "Восстановление", "Средства восстановления Windows.", WindowsSettingsCategory.Maintenance, "ms-settings:recovery"),
         new("maintenance-troubleshoot", "Устранение неполадок", "Средства диагностики Windows.", WindowsSettingsCategory.Maintenance, "ms-settings:troubleshoot"),
         new("maintenance-security", "Безопасность Windows", "Открыть центр безопасности Windows без изменения его параметров.", WindowsSettingsCategory.Maintenance, "ms-settings:windowsdefender")
-    ];
+        ]);
 
     public static IReadOnlyList<WindowsSettingsLink> All => Links;
 
