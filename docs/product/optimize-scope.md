@@ -11,6 +11,18 @@ The Optimize section combines two things that Windows currently scatters across 
 1. RokHud's own optimization and diagnostic workspace.
 2. A curated Settings Hub that opens the relevant native Windows settings pages directly.
 
+## Current read-only resource-monitor implementation
+
+The first Core telemetry slice is implemented by `WindowsResourceMonitor`:
+
+- CPU usage is calculated from successive `GetSystemTimes` samples. The first sample, counter resets, and invalid deltas produce an unavailable value rather than a guessed percentage.
+- On systems with more than 64 logical processors, Windows documents that `GetSystemTimes` reports the primary processor group only.
+- The processor count reports logical processors available to the current process, which can be lower than the machine-wide count under affinity or CPU limits.
+- Physical memory totals and available memory come from `GlobalMemoryStatusEx`.
+- Drive capacity is collected only for ready, accessible volumes. `DriveInventoryAvailable` distinguishes volume-enumeration failure from an empty result.
+- Network byte counters are cumulative per-adapter OS counters, not transfer rates. Unavailable counters are marked unavailable; loopback is excluded.
+- The monitor is read-only, requires no elevation, and does not enumerate process contents or change Windows settings.
+
 ## Optimize workspace
 
 ### 1. Overview
