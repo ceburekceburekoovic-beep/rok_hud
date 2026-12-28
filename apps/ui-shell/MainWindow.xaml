@@ -67,16 +67,38 @@
             </Setter>
         </Style>
 
-        <Style x:Key="DarkDataGridHeaderStyle" TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#15181E"/>
-            <Setter Property="Foreground" Value="#B8C0CC"/>
-            <Setter Property="Padding" Value="12,10"/>
-            <Setter Property="BorderBrush" Value="#2A303A"/>
-            <Setter Property="BorderThickness" Value="0,0,0,1"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+        <Style x:Key="SearchBoxStyle" TargetType="TextBox">
+            <Setter Property="Foreground" Value="#EDF1F7"/>
+            <Setter Property="Background" Value="#11161E"/>
+            <Setter Property="BorderBrush" Value="#303A48"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,9"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="CaretBrush" Value="#F06A73"/>
+            <Setter Property="SelectionBrush" Value="#71323B"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
-
+        <Style x:Key="DarkDataGridHeaderStyle" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#141922"/>
+            <Setter Property="Foreground" Value="#AEB7C5"/>
+            <Setter Property="Padding" Value="12,11"/>
+            <Setter Property="BorderBrush" Value="#29313D"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridColumnHeader">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="DarkDataGridRowStyle" TargetType="DataGridRow">
             <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
             <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
@@ -140,11 +162,11 @@
                     </StackPanel>
                     <TextBlock Text="РАБОЧАЯ ОБЛАСТЬ" FontSize="10" FontWeight="Bold"
                                Foreground="#667181" Margin="8,0,0,10"/>
-                    <Button Content="◈   Обзор" Tag="Overview" Style="{StaticResource NavButtonStyle}" Click="NavigationButton_Click"/>
-                    <Button Content="▤   Процессы" Tag="Processes" Style="{StaticResource NavButtonStyle}" Click="NavigationButton_Click"/>
-                    <Button Content="⚙   Оптимизация" Tag="Optimize" Style="{StaticResource NavButtonStyle}" Click="NavigationButton_Click"/>
-                    <Button Content="▣   Оформление" Tag="Upgrade" Style="{StaticResource NavButtonStyle}" Click="NavigationButton_Click"/>
-                    <Button Content="⌕   Инструменты" Tag="Tools" Style="{StaticResource NavButtonStyle}" Click="NavigationButton_Click"/>
+                    <Button x:Name="OverviewNavButton" Content="◈   Обзор" Tag="Overview" Style="{StaticResource NavButtonStyle}" Click="NavigationButton_Click"/>
+                    <Button x:Name="ProcessesNavButton" Content="▤   Процессы" Tag="Processes" Style="{StaticResource NavButtonStyle}" Click="NavigationButton_Click"/>
+                    <Button x:Name="OptimizeNavButton" Content="⚙   Оптимизация" Tag="Optimize" Style="{StaticResource NavButtonStyle}" Click="NavigationButton_Click"/>
+                    <Button x:Name="UpgradeNavButton" Content="▣   Оформление" Tag="Upgrade" Style="{StaticResource NavButtonStyle}" Click="NavigationButton_Click"/>
+                    <Button x:Name="ToolsNavButton" Content="⌕   Инструменты" Tag="Tools" Style="{StaticResource NavButtonStyle}" Click="NavigationButton_Click"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom" Margin="4,0,4,4">
                     <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,0,0,14"/>
@@ -170,6 +192,7 @@
                 <Grid x:Name="OverviewPage">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <Border Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="22"
@@ -181,7 +204,43 @@
                                        Margin="0,9,0,0" MaxWidth="720"/>
                         </StackPanel>
                     </Border>
-                    <Grid Grid.Row="1" Margin="0,18,0,0">
+                    <Grid Grid.Row="1" Margin="0,16,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Background="{StaticResource PanelBrush}" CornerRadius="10"
+                                Padding="16" Margin="0,0,6,0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="ЭТОТ КОМПЬЮТЕР" FontSize="9" Foreground="{StaticResource MutedBrush}"/>
+                                <TextBlock x:Name="MachineNameText" Text="—" FontSize="17" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" Background="{StaticResource PanelBrush}" CornerRadius="10"
+                                Padding="16" Margin="6,0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="WINDOWS" FontSize="9" Foreground="{StaticResource MutedBrush}"/>
+                                <TextBlock x:Name="WindowsVersionText" Text="—" FontSize="17" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Background="{StaticResource PanelBrush}" CornerRadius="10"
+                                Padding="16" Margin="6,0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="ЛОГИЧЕСКИЕ ПОТОКИ" FontSize="9" Foreground="{StaticResource MutedBrush}"/>
+                                <TextBlock x:Name="ProcessorCountText" Text="—" FontSize="17" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="3" Background="{StaticResource PanelBrush}" CornerRadius="10"
+                                Padding="16" Margin="6,0,0,0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                            <StackPanel>
+                                <TextBlock Text="СИСТЕМНЫЙ ДИСК" FontSize="9" Foreground="{StaticResource MutedBrush}"/>
+                                <TextBlock x:Name="SystemDriveText" Text="—" FontSize="17" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                    <Grid Grid.Row="2" Margin="0,16,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="*"/>
@@ -210,14 +269,21 @@
                 <Grid x:Name="ProcessesPage" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <DockPanel Grid.Row="0" Margin="0,0,0,14" LastChildFill="False">
-                        <TextBlock x:Name="ProcessStatus" Text="Ожидание обновления"
-                                   Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" DockPanel.Dock="Left"/>
-                        <Button x:Name="RefreshButton" Content="Обновить" Style="{StaticResource PrimaryButtonStyle}"
-                                Click="RefreshButton_Click" DockPanel.Dock="Right"/>
-                    </DockPanel>
+                    <Grid Grid.Row="0" Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="260"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid Grid.Column="0"><TextBox x:Name="ProcessSearchBox" Style="{StaticResource SearchBoxStyle}" ToolTip="Поиск по имени процесса или PID" TextChanged="ProcessSearchBox_TextChanged"/><TextBlock x:Name="ProcessSearchPlaceholder" Text="Поиск по имени или PID" Margin="12,0,8,0" VerticalAlignment="Center" Foreground="#7D8999" FontSize="13" IsHitTestVisible="False"/></Grid>
+                        <TextBlock x:Name="ProcessStatus" Grid.Column="1" Text="Ожидание обновления"
+                                   Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="18,0"/>
+                        <Button x:Name="RefreshButton" Grid.Column="2" Content="↻  Обновить"
+                                Style="{StaticResource PrimaryButtonStyle}" Click="RefreshButton_Click"/>
+                    </Grid>
                     <Border Grid.Row="1" Background="{StaticResource PanelBrush}" CornerRadius="10"
                             BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="8">
                         <DataGrid x:Name="ProcessGrid" AutoGenerateColumns="False" IsReadOnly="True"
@@ -231,6 +297,7 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="PID" Binding="{Binding Id}" Width="110"/>
                                 <DataGridTextColumn Header="Процесс" Binding="{Binding Name}" Width="*"/>
+                                <DataGridTextColumn Header="CPU" Binding="{Binding CpuDisplay}" Width="100"/>
                                 <DataGridTextColumn Header="Память" Binding="{Binding MemoryMb, StringFormat={}{0:F1} MB}" Width="150"/>
                             </DataGrid.Columns>
                         </DataGrid>
@@ -238,14 +305,42 @@
                 </Grid>
 
                 <Grid x:Name="OptimizePage" Visibility="Collapsed">
-                    <Border Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="22"
-                            BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" VerticalAlignment="Top">
-                        <StackPanel>
-                            <TextBlock Text="Оптимизация" FontSize="19" FontWeight="SemiBold"/>
-                            <TextBlock Text="Раздел подготовлен. Изменение служб, автозагрузки, питания и системных параметров пока не выполняется."
-                                       TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,9,0,0"/>
-                        </StackPanel>
-                    </Border>
+                    <StackPanel>
+                        <Border Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="22"
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" VerticalAlignment="Top">
+                            <StackPanel>
+                                <TextBlock Text="План электропитания" FontSize="19" FontWeight="SemiBold"/>
+                                <TextBlock Text="Просмотр системных планов и переключение на выбранный вариант. Изменение применяется только после подтверждения."
+                                           TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,18"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="PowerPlanComboBox" Grid.Column="0" MinHeight="38" SelectionChanged="PowerPlanComboBox_SelectionChanged"
+                                              Padding="10,7" DisplayMemberPath="Name"
+                                              SelectedValuePath="Id" VerticalContentAlignment="Center"/>
+                                    <Button x:Name="RefreshPowerPlansButton" Grid.Column="1" Content="Обновить"
+                                            Margin="10,0,0,0" Style="{StaticResource NavButtonStyle}"
+                                            Click="RefreshPowerPlansButton_Click"/>
+                                    <Button x:Name="ApplyPowerPlanButton" Grid.Column="2" Content="Применить"
+                                            Margin="10,0,0,0" Style="{StaticResource PrimaryButtonStyle}"
+                                            Click="ApplyPowerPlanButton_Click"/>
+                                </Grid>
+                                <TextBlock x:Name="PowerPlanStatusText" Text="Загрузка планов питания…"
+                                           Foreground="{StaticResource MutedBrush}" Margin="0,14,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="20"
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Margin="0,14,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Безопасность изменений" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock Text="Переключение плана обратимо: в любой момент можно выбрать другой доступный план. Другие системные параметры пока не изменяются."
+                                           TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,7,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
                 </Grid>
 
                 <Grid x:Name="UpgradePage" Visibility="Collapsed">

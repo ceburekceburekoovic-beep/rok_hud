@@ -8,5 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/RokHud.Core/RokHud.Core.csproj" />
+    <ProjectReference Include="../../src/RokHud.Windows/RokHud.Windows.csproj" />
   </ItemGroup>
 </Project>

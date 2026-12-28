@@ -1,20 +1,27 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Windows.Data;
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using RokHud.Core.ProcessIntelligence;
+using RokHud.Windows.Power;
 
 namespace RokHud.UI;
 
 public partial class MainWindow : Window
 {
     private readonly IProcessSnapshotProvider _snapshotProvider;
+    private readonly PowerPlanProvider _powerPlanProvider = new();
     private readonly ObservableCollection<ProcessRow> _processes = [];
+    private ICollectionView _processView = null!;
     private readonly DispatcherTimer _refreshTimer;
     private readonly SemaphoreSlim _refreshGate = new(1, 1);
     private readonly CancellationTokenSource _lifetime = new();
     private bool _isClosed;
+    private DateTime _lastSnapshotAt;
 
     public MainWindow()
         : this(new ProcessSnapshotProvider())
@@ -27,8 +34,12 @@ public partial class MainWindow : Window
 
         _snapshotProvider = snapshotProvider;
         InitializeComponent();
+        UpdateOverviewSystemInfo();
 
-        ProcessGrid.ItemsSource = _processes;
+        _processView = CollectionViewSource.GetDefaultView(_processes);
+        _processView.SortDescriptions.Add(new SortDescription(nameof(ProcessRow.MemoryMb), ListSortDirection.Descending));
+        _processView.Filter = FilterProcess;
+        ProcessGrid.ItemsSource = _processView;
 
         _refreshTimer = new DispatcherTimer
         {
@@ -37,6 +48,117 @@ public partial class MainWindow : Window
         _refreshTimer.Tick += RefreshTimer_Tick;
     }
 
+    private void UpdateOverviewSystemInfo()
+    {
+        MachineNameText.Text = Environment.MachineName;
+        WindowsVersionText.Text = Environment.OSVersion.Version.ToString();
+        ProcessorCountText.Text = Environment.ProcessorCount.ToString();
+
+        try
+        {
+            var systemRoot = Path.GetPathRoot(Environment.SystemDirectory);
+            if (!string.IsNullOrEmpty(systemRoot))
+            {
+                var systemDrive = new DriveInfo(systemRoot);
+                if (systemDrive.IsReady)
+                {
+                    var freeGb = systemDrive.AvailableFreeSpace / 1024d / 1024d / 1024d;
+                    SystemDriveText.Text = $"{freeGb:F1} GB свободно";
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            SystemDriveText.Text = "Недоступен";
+        }
+    }
+    private async Task RefreshPowerPlansAsync()
+    {
+        RefreshPowerPlansButton.IsEnabled = false;
+        ApplyPowerPlanButton.IsEnabled = false;
+        PowerPlanStatusText.Text = "Чтение планов питания…";
+
+        try
+        {
+            var plans = await Task.Run(() => _powerPlanProvider.GetPowerPlans());
+            PowerPlanComboBox.ItemsSource = plans;
+            var activePlan = plans.FirstOrDefault(plan => plan.IsActive);
+            PowerPlanComboBox.SelectedValue = activePlan?.Id;
+            PowerPlanStatusText.Text = activePlan is null
+                ? $"Найдено планов: {plans.Count}. Активный план не определён."
+                : $"Активный план: {activePlan.Name}";
+            UpdatePowerPlanActionState();
+        }
+        catch (Exception ex)
+        {
+            PowerPlanStatusText.Text = $"Не удалось прочитать планы питания: {ex.Message}";
+        }
+        finally
+        {
+            RefreshPowerPlansButton.IsEnabled = true;
+        }
+    }
+
+    private void PowerPlanComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        UpdatePowerPlanActionState();
+    }
+
+    private void UpdatePowerPlanActionState()
+    {
+        ApplyPowerPlanButton.IsEnabled =
+            PowerPlanComboBox.SelectedItem is PowerPlanInfo selectedPlan
+            && !selectedPlan.IsActive;
+    }
+    private async void RefreshPowerPlansButton_Click(object sender, RoutedEventArgs e)
+    {
+        await RefreshPowerPlansAsync();
+    }
+
+    private async void ApplyPowerPlanButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (PowerPlanComboBox.SelectedItem is not PowerPlanInfo selectedPlan)
+        {
+            PowerPlanStatusText.Text = "Сначала выберите план питания.";
+            return;
+        }
+
+        if (selectedPlan.IsActive)
+        {
+            PowerPlanStatusText.Text = $"Уже активен план «{selectedPlan.Name}».";
+            return;
+        }
+
+        var confirmation = MessageBox.Show(
+            $"Переключить Windows на план «{selectedPlan.Name}»? Это изменит только активный план питания.",
+            "Подтверждение изменения",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+
+        if (confirmation != MessageBoxResult.Yes)
+            return;
+
+        ApplyPowerPlanButton.IsEnabled = false;
+        RefreshPowerPlansButton.IsEnabled = false;
+        PowerPlanStatusText.Text = "Применение плана питания…";
+
+        try
+        {
+            var activePlan = await Task.Run(
+                () => _powerPlanProvider.SetActive(selectedPlan.Id));
+            await RefreshPowerPlansAsync();
+            PowerPlanStatusText.Text = $"Активен план: {activePlan.Name}";
+        }
+        catch (Exception ex)
+        {
+            PowerPlanStatusText.Text = $"Не удалось применить план: {ex.Message}";
+        }
+        finally
+        {
+            ApplyPowerPlanButton.IsEnabled = true;
+            RefreshPowerPlansButton.IsEnabled = true;
+        }
+    }
     private void NavigationButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: string page })
@@ -50,6 +172,7 @@ public partial class MainWindow : Window
     private void SetActivePage(string page)
     {
         OverviewPage.Visibility = page == "Overview" ? Visibility.Visible : Visibility.Collapsed;
+        UpdateNavigationSelection(page);
         ProcessesPage.Visibility = page == "Processes" ? Visibility.Visible : Visibility.Collapsed;
         OptimizePage.Visibility = page == "Optimize" ? Visibility.Visible : Visibility.Collapsed;
         UpgradePage.Visibility = page == "Upgrade" ? Visibility.Visible : Visibility.Collapsed;
@@ -74,8 +197,74 @@ public partial class MainWindow : Window
         {
             _refreshTimer.Stop();
         }
+
+        if (page == "Optimize")
+        {
+            _ = RefreshPowerPlansAsync();
+        }
     }
 
+    private void UpdateNavigationSelection(string activePage)
+    {
+        var buttons = new[]
+        {
+            (OverviewNavButton, "Overview"),
+            (ProcessesNavButton, "Processes"),
+            (OptimizeNavButton, "Optimize"),
+            (UpgradeNavButton, "Upgrade"),
+            (ToolsNavButton, "Tools")
+        };
+
+        foreach (var (button, page) in buttons)
+        {
+            var isActive = page == activePage;
+            button.Background = isActive
+                ? new System.Windows.Media.SolidColorBrush(
+                    System.Windows.Media.Color.FromRgb(57, 34, 42))
+                : System.Windows.Media.Brushes.Transparent;
+            button.Foreground = isActive
+                ? System.Windows.Media.Brushes.White
+                : new System.Windows.Media.SolidColorBrush(
+                    System.Windows.Media.Color.FromRgb(174, 183, 197));
+        }
+    }
+    private void ProcessSearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (ProcessSearchPlaceholder is not null)
+        {
+            ProcessSearchPlaceholder.Visibility = string.IsNullOrEmpty(ProcessSearchBox.Text)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+
+        _processView?.Refresh();
+        UpdateProcessStatus();
+    }
+
+    private void UpdateProcessStatus()
+    {
+        if (_isClosed || ProcessStatus is null || _processView is null)
+        {
+            return;
+        }
+
+        var visibleCount = _processView.Cast<object>().Count();
+        var updated = _lastSnapshotAt == default ? "ожидание первого снимка" : $"обновлено {_lastSnapshotAt:HH:mm:ss}";
+        ProcessStatus.Text = $"Показано: {visibleCount} из {_processes.Count}  •  {updated}";
+    }
+
+    private bool FilterProcess(object item)
+    {
+        if (item is not ProcessRow row)
+        {
+            return false;
+        }
+
+        var query = ProcessSearchBox?.Text?.Trim();
+        return string.IsNullOrEmpty(query)
+            || row.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || row.Id.ToString().Contains(query, StringComparison.OrdinalIgnoreCase);
+    }
     private async void RefreshButton_Click(object sender, RoutedEventArgs e)
     {
         await RefreshProcessesAsync();
@@ -114,7 +303,8 @@ public partial class MainWindow : Window
             }
 
             ApplySnapshot(snapshot);
-            ProcessStatus.Text = $"Процессов: {_processes.Count}  •  Обновлено {DateTime.Now:HH:mm:ss}";
+            _lastSnapshotAt = DateTime.Now;
+            UpdateProcessStatus();
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
         {
@@ -166,6 +356,7 @@ public partial class MainWindow : Window
                 _processes.RemoveAt(index);
             }
         }
+        _processView.Refresh();
     }
 
     protected override void OnClosed(EventArgs e)
