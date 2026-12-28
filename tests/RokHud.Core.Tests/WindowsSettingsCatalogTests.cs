@@ -22,6 +22,51 @@ public sealed class WindowsSettingsCatalogTests
 
 
     [Fact]
+    public void Catalog_UsesOnlyMicrosoftDocumentedSettingsUris()
+    {
+        var documentedUris = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "ms-settings:sound",
+            "ms-settings:notifications",
+            "ms-settings:quiethours",
+            "ms-settings:powersleep",
+            "ms-settings:storagesense",
+            "ms-settings:about",
+            "ms-settings:multitasking",
+            "ms-settings:crossdevice",
+            "ms-settings:activation",
+            "ms-settings:appsfeatures",
+            "ms-settings:defaultapps",
+            "ms-settings:startupapps",
+            "ms-settings:optionalfeatures",
+            "ms-settings:signinoptions",
+            "ms-settings:otherusers",
+            "ms-settings:workplace",
+            "ms-settings:network-status",
+            "ms-settings:network-advancedsettings",
+            "ms-settings:network-wifi",
+            "ms-settings:network-ethernet",
+            "ms-settings:network-vpn",
+            "ms-settings:network-proxy",
+            "ms-settings:gaming-gamemode",
+            "ms-settings:gaming-gamebar",
+            "ms-settings:gaming-gamedvr",
+            "ms-settings:privacy-location",
+            "ms-settings:privacy-webcam",
+            "ms-settings:privacy-microphone",
+            "ms-settings:privacy-feedback",
+            "ms-settings:windowsupdate",
+            "ms-settings:delivery-optimization",
+            "ms-settings:recovery",
+            "ms-settings:troubleshoot",
+            "ms-settings:windowsdefender"
+        };
+
+        Assert.All(WindowsSettingsCatalog.All, link =>
+            Assert.Contains(link.Uri, documentedUris));
+    }
+
+    [Fact]
     public void Catalog_CannotBeMutatedByConsumers()
     {
         var mutableView = Assert.IsAssignableFrom<IList<WindowsSettingsLink>>(WindowsSettingsCatalog.All);
