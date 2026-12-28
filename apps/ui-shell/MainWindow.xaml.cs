@@ -3,6 +3,8 @@ using System.ComponentModel;
 using System.Windows.Data;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
@@ -53,6 +55,36 @@ public partial class MainWindow : Window
         _refreshTimer.Tick += RefreshTimer_Tick;
     }
 
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+
+        try
+        {
+            var handle = new WindowInteropHelper(this).Handle;
+            var useDarkMode = 1;
+            _ = DwmSetWindowAttribute(
+                handle,
+                20,
+                ref useDarkMode,
+                sizeof(int));
+        }
+        catch (DllNotFoundException)
+        {
+            // Older Windows installations may not expose DWM APIs.
+        }
+        catch (EntryPointNotFoundException)
+        {
+            // Dark title-bar support is optional on older Windows builds.
+        }
+    }
+
+    [DllImport("dwmapi.dll", PreserveSig = true)]
+    private static extern int DwmSetWindowAttribute(
+        IntPtr windowHandle,
+        int attribute,
+        ref int attributeValue,
+        int attributeSize);
     private void UpdateOverviewSystemInfo()
     {
         MachineNameText.Text = Environment.MachineName;
