@@ -123,7 +123,7 @@ public sealed class AppendOnlyWalTests
     {
         using var storage = new MemoryWalStorage();
         var wal = new AppendOnlyWal(storage);
-        Assert.Throws<System.Text.Json.JsonException>(() =>
+        Assert.ThrowsAny<System.Text.Json.JsonException>(() =>
             wal.AppendJson(Encoding.UTF8.GetBytes("not-json")));
         Assert.Equal(0, storage.Length);
     }
