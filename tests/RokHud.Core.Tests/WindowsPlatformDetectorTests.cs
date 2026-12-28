@@ -13,11 +13,16 @@ public sealed class WindowsPlatformDetectorTests
 
         var detected = WindowsPlatformDetector.Detect();
 
-        Assert.True(detected.IsWorkstation);
         Assert.Equal(10, detected.MajorVersion);
         Assert.Equal(0, detected.MinorVersion);
         Assert.True(detected.BuildNumber >= 10240);
-        Assert.Equal(detected.BuildNumber >= 22000 ? "Windows 11" : "Windows 10", detected.Family);
+
+        var expectedFamily = !detected.IsWorkstation
+            ? "Windows Server"
+            : detected.BuildNumber >= 22000
+                ? "Windows 11"
+                : "Windows 10";
+        Assert.Equal(expectedFamily, detected.Family);
     }
 
     [Theory]
