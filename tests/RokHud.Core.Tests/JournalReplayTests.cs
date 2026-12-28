@@ -46,14 +46,27 @@ public sealed class JournalReplayTests
     {
         var machine = new TransactionStateMachine();
         machine.Apply(Event("tx-a", 1, "prepare", TransactionState.Prepared));
-        machine.Apply(Event("tx-a", 2, "terminal", current));
+
+        ulong nextSequence;
+        if (current == TransactionState.Compensated)
+        {
+            machine.Apply(Event("tx-a", 2, "commit", TransactionState.Committed));
+            machine.Apply(Event("tx-a", 3, "compensate", TransactionState.Compensated));
+            nextSequence = 4;
+        }
+        else
+        {
+            machine.Apply(Event("tx-a", 2, "terminal", current));
+            nextSequence = 3;
+        }
 
         var before = machine.States.ToDictionary(pair => pair.Key, pair => pair.Value);
+        var expectedSequence = machine.ExpectedSequence;
         Assert.Throws<InvalidOperationException>(() =>
-            machine.Apply(Event("tx-a", 3, "invalid", next)));
+            machine.Apply(Event("tx-a", nextSequence, "invalid", next)));
 
         Assert.Equal(before, machine.States);
-        Assert.Equal(3UL, machine.ExpectedSequence);
+        Assert.Equal(expectedSequence, machine.ExpectedSequence);
     }
 
     [Fact]
