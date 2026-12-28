@@ -17,7 +17,7 @@ The first Core telemetry slice is implemented by `WindowsResourceMonitor`:
 
 - CPU usage is calculated from successive `GetSystemTimes` samples. The first sample, counter resets, and invalid deltas produce an unavailable value rather than a guessed percentage.
 - On systems with more than 64 logical processors, Windows documents that `GetSystemTimes` reports the primary processor group only.
-- The processor count reports logical processors available to the current process, which can be lower than the machine-wide count under affinity or CPU limits.
+- The processor count reports logical processors available to the current process, which can be lower than the machine-wide count under affinity or CPU limits. .NET fixes this value at process startup; it does not track affinity/CPU-limit changes made later.
 - Physical memory totals and available memory come from `GlobalMemoryStatusEx`.
 - Drive capacity is collected only for ready, accessible volumes. `DriveInventoryAvailable` distinguishes volume-enumeration failure from an empty result.
 - Network byte counters are cumulative per-adapter OS counters, not transfer rates. Unavailable counters are marked unavailable; loopback is excluded.
