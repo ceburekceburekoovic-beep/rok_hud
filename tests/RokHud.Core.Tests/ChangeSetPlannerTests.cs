@@ -162,7 +162,7 @@ public sealed class ChangeSetPlannerTests
             }
             """;
 
-        Assert.Throws<JsonException>(() => ProviderRequestCodec.DeserializeStrict(payload));
+        Assert.Throws<JsonException>(() => ProviderRequestCodec.DeserializeStructural(payload));
     }
 
     [Fact]
@@ -202,7 +202,7 @@ public sealed class ChangeSetPlannerTests
             IdempotencyKey = "idempotency-key-123456"
         };
 
-        using var document = JsonDocument.Parse(ContractJson.Serialize(journalStep));
+        using var document = JsonDocument.Parse(ContractJson.SerializeStructural(journalStep));
         var root = document.RootElement;
 
         Assert.Equal("1.0", root.GetProperty("schema_version").GetString());
@@ -245,10 +245,24 @@ public sealed class ChangeSetPlannerTests
             IdempotencyKey = "idempotency-key-123456"
         };
 
-        var json = ContractJson.Serialize(journalStep)
+        var json = ContractJson.SerializeStructural(journalStep)
             .Replace("\"encoding\":\"json\"", "\"encoding\":\"json\",\"unexpected\":true", StringComparison.Ordinal);
 
-        Assert.Throws<JsonException>(() => ContractJson.Deserialize<JournalStep>(json));
+        Assert.Throws<JsonException>(() => ContractJson.DeserializeStructural<JournalStep>(json));
+    }
+
+    [Fact]
+    public void Plan_RejectsProviderRequestWithNullParameters()
+    {
+        var operation = Operation("request") with
+        {
+            Request = Operation("request").Request with { Parameters = null! }
+        };
+
+        var exception = Assert.Throws<ChangeSetValidationException>(() =>
+            _planner.Plan(new ChangeSet { Operations = [operation] }));
+
+        Assert.Contains(exception.Errors, error => error.Contains("null parameters", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -300,7 +314,7 @@ public sealed class ChangeSetPlannerTests
             }
         };
 
-        using var fingerprintDocument = JsonDocument.Parse(ContractJson.Serialize(fingerprint));
+        using var fingerprintDocument = JsonDocument.Parse(ContractJson.SerializeStructural(fingerprint));
         var fingerprintRoot = fingerprintDocument.RootElement;
         Assert.True(fingerprintRoot.TryGetProperty("installation_id", out _));
         Assert.True(fingerprintRoot.TryGetProperty("evidence", out var evidence));
@@ -331,7 +345,7 @@ public sealed class ChangeSetPlannerTests
             }
         };
 
-        using var offlineDocument = JsonDocument.Parse(ContractJson.Serialize(offlineTarget));
+        using var offlineDocument = JsonDocument.Parse(ContractJson.SerializeStructural(offlineTarget));
         var offlineRoot = offlineDocument.RootElement;
         Assert.True(offlineRoot.TryGetProperty("profile_list_key", out _));
         Assert.True(offlineRoot.TryGetProperty("profile_image_path", out _));
@@ -360,8 +374,8 @@ public sealed class ChangeSetPlannerTests
             Payload = JsonSerializer.SerializeToElement(new { theme_id = "dark" })
         };
 
-        var json = ContractJson.Serialize(request);
-        var roundTrip = ProviderRequestCodec.DeserializeStrict(json);
+        var json = ContractJson.SerializeStructural(request);
+        var roundTrip = ProviderRequestCodec.DeserializeStructural(json);
 
         Assert.Equal(request.RequestId, roundTrip.RequestId);
         using var document = JsonDocument.Parse(json);
