@@ -84,6 +84,8 @@ public sealed record JournalStep
     public required WireCompensationSpec? CompensationSpec { get; init; }
 
     public required string IdempotencyKey { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTimeOffset? CreatedAtUtc { get; init; }
 }
 
