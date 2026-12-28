@@ -45,7 +45,7 @@ The Optimize section combines two things that Windows currently scatters across 
 
 - Power mode / power plan status with clear explanation of trade-offs.
 - Windows Game Mode status and a shortcut to its native settings.
-- Windows visual-effects performance options (animation/transparency preferences) may be listed here only when framed as performance/accessibility controls; wallpapers and appearance packs remain in Visualize.
+- Display configuration, visual effects, animation, transparency, wallpapers, themes, icons, cursors, fonts, and shell appearance are reserved for Visualize.
 - Startup impact review and background-app permissions.
 - Network diagnostics and adapter status; no opaque "internet booster" claims.
 
@@ -60,17 +60,16 @@ Every profile must show a before/after preview, supported-build check, required 
 
 ## Curated Windows Settings Hub
 
-The Optimize section should contain searchable categories with direct links to native `ms-settings:` pages. These are navigation shortcuts, not duplicated settings and not a promise that every URI exists on every Windows build.
+The Optimize section should contain searchable categories with direct links to native `ms-settings:` pages. These are navigation shortcuts, not duplicated settings and not a promise that every URI exists on every Windows build or device SKU. The catalog is based on [Microsoft's documented Settings URI reference](https://learn.microsoft.com/en-us/windows/apps/develop/launch/launch-settings); conditional and deprecated entries must be labelled rather than presented as universally available.
 
 Initial groups:
-- **System:** Display, Sound, Notifications, Focus, Power, Storage, Nearby sharing, Multitasking, Activation, About.
+- **System:** Sound, Notifications, Focus, Power, Storage, Nearby sharing, Multitasking, Activation, About.
 - **Apps:** Installed apps, Default apps, Startup, Optional features.
 - **Accounts and sign-in:** Sign-in options, Other users, Access work or school.
 - **Network:** Status, Wi-Fi, Ethernet, VPN, Proxy, Data usage.
-- **Gaming:** Game Mode, Captures, Game Bar.
-- **Privacy and permissions:** Location, Camera, Microphone, Background app permissions, Diagnostics.
+- **Gaming:** Game Mode, Game DVR, Game Bar.
+- **Privacy and permissions:** Location, Camera, Microphone, Diagnostics. For Windows 11 per-app background permissions, open Installed apps and then the app's Advanced options.
 - **Windows maintenance:** Windows Update, Delivery Optimization, Recovery, Troubleshooting.
-- **Accessibility/performance:** Visual effects, Display, Mouse pointer, Keyboard.
 
 Each entry needs a stable ID, category, display name, URI, minimum supported Windows build (if known), and a tested/fallback status. Opening a URI must use the OS shell API with a fixed catalog value; never accept arbitrary command text from a manifest or UI input.
 
