@@ -92,17 +92,27 @@ public sealed record JournalStep
 public sealed record WindowsVolumeEvidence
 {
     public required string VolumeGuid { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? PartitionGuid { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FilesystemLabel { get; init; }
 }
 
 public sealed record InstallFingerprintEvidence
 {
     public required WindowsVolumeEvidence WindowsVolume { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? InstallationImageSampleSha256 { get; init; }
+
     public required string WindowsEdition { get; init; }
     public required string WindowsBuild { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTimeOffset? InstallDateUtc { get; init; }
+
     public required string BaselineManifestSha256 { get; init; }
 }
 
@@ -111,6 +121,8 @@ public sealed record FingerprintRevalidation
     public required FingerprintStatus Status { get; init; }
     public required IReadOnlyList<RevalidationSignal> Signals { get; init; }
     public required DateTimeOffset CheckedAtUtc { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Notes { get; init; }
 }
 
