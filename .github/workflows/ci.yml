@@ -39,6 +39,19 @@ jobs:
       - name: Test
         run: dotnet test tests/RokHud.Core.Tests/RokHud.Core.Tests.csproj --configuration Release --no-build
 
+  windows-ui-build:
+    name: Windows UI build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore WPF UI
+        run: dotnet restore apps/ui-shell/RokHud.UI.csproj
+      - name: Build WPF UI
+        run: dotnet build apps/ui-shell/RokHud.UI.csproj --configuration Release --no-restore
+
   recovery-cli:
     name: Native recovery CLI scaffold
     runs-on: windows-latest

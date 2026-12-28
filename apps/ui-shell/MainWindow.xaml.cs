@@ -1,0 +1,178 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using RokHud.Core.ProcessIntelligence;
+
+namespace RokHud.UI;
+
+public partial class MainWindow : Window
+{
+    private readonly IProcessSnapshotProvider _snapshotProvider;
+    private readonly ObservableCollection<ProcessRow> _processes = [];
+    private readonly DispatcherTimer _refreshTimer;
+    private readonly SemaphoreSlim _refreshGate = new(1, 1);
+    private readonly CancellationTokenSource _lifetime = new();
+    private bool _isClosed;
+
+    public MainWindow()
+        : this(new ProcessSnapshotProvider())
+    {
+    }
+
+    public MainWindow(IProcessSnapshotProvider snapshotProvider)
+    {
+        ArgumentNullException.ThrowIfNull(snapshotProvider);
+
+        _snapshotProvider = snapshotProvider;
+        InitializeComponent();
+
+        ProcessGrid.ItemsSource = _processes;
+
+        _refreshTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(3)
+        };
+        _refreshTimer.Tick += RefreshTimer_Tick;
+    }
+
+    private void NavigationButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string page })
+        {
+            return;
+        }
+
+        SetActivePage(page);
+    }
+
+    private void SetActivePage(string page)
+    {
+        OverviewPage.Visibility = page == "Overview" ? Visibility.Visible : Visibility.Collapsed;
+        ProcessesPage.Visibility = page == "Processes" ? Visibility.Visible : Visibility.Collapsed;
+        OptimizePage.Visibility = page == "Optimize" ? Visibility.Visible : Visibility.Collapsed;
+        UpgradePage.Visibility = page == "Upgrade" ? Visibility.Visible : Visibility.Collapsed;
+        ToolsPage.Visibility = page == "Tools" ? Visibility.Visible : Visibility.Collapsed;
+
+        (PageTitle.Text, PageSubtitle.Text) = page switch
+        {
+            "Overview" => ("Обзор", "Состояние системы и быстрый доступ к функциям."),
+            "Processes" => ("Процессы", "Мониторинг запущенных процессов в режиме только для чтения."),
+            "Optimize" => ("Оптимизация", "Управление производительностью и системными настройками."),
+            "Upgrade" => ("Оформление", "Темы и визуальная настройка Windows."),
+            "Tools" => ("Инструменты", "Диагностика, обслуживание и восстановление."),
+            _ => ("ROK HUD", "Windows Control")
+        };
+
+        if (page == "Processes")
+        {
+            _refreshTimer.Start();
+            _ = RefreshProcessesAsync();
+        }
+        else
+        {
+            _refreshTimer.Stop();
+        }
+    }
+
+    private async void RefreshButton_Click(object sender, RoutedEventArgs e)
+    {
+        await RefreshProcessesAsync();
+    }
+
+    private async void RefreshTimer_Tick(object? sender, EventArgs e)
+    {
+        await RefreshProcessesAsync();
+    }
+
+    private async Task RefreshProcessesAsync()
+    {
+        if (_isClosed || ProcessesPage.Visibility != Visibility.Visible)
+        {
+            return;
+        }
+
+        if (!_refreshGate.Wait(0))
+        {
+            return;
+        }
+
+        RefreshButton.IsEnabled = false;
+        ProcessStatus.Text = "Обновление списка…";
+
+        try
+        {
+            var cancellationToken = _lifetime.Token;
+            var snapshot = await Task.Run(
+                () => _snapshotProvider.GetSnapshot(cancellationToken),
+                cancellationToken);
+
+            if (_isClosed || cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+
+            ApplySnapshot(snapshot);
+            ProcessStatus.Text = $"Процессов: {_processes.Count}  •  Обновлено {DateTime.Now:HH:mm:ss}";
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        {
+            // Expected when the window is closing.
+        }
+        catch (Exception)
+        {
+            if (!_isClosed)
+            {
+                ProcessStatus.Text = "Не удалось обновить список процессов.";
+            }
+        }
+        finally
+        {
+            _refreshGate.Release();
+
+            if (!_isClosed)
+            {
+                RefreshButton.IsEnabled = true;
+            }
+        }
+    }
+
+    private void ApplySnapshot(IReadOnlyList<ProcessSnapshotEntry> snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+
+        var currentById = _processes.ToDictionary(row => row.Id);
+        var seenIds = new HashSet<int>();
+
+        foreach (var entry in snapshot)
+        {
+            seenIds.Add(entry.Id);
+
+            if (currentById.TryGetValue(entry.Id, out var existingRow))
+            {
+                existingRow.Update(entry);
+            }
+            else
+            {
+                _processes.Add(new ProcessRow(entry));
+            }
+        }
+
+        for (var index = _processes.Count - 1; index >= 0; index--)
+        {
+            if (!seenIds.Contains(_processes[index].Id))
+            {
+                _processes.RemoveAt(index);
+            }
+        }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _isClosed = true;
+        _refreshTimer.Stop();
+        _lifetime.Cancel();
+        base.OnClosed(e);
+    }
+}
