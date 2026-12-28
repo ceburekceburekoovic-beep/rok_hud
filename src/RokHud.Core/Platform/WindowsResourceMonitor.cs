@@ -38,6 +38,8 @@ public sealed class WindowsResourceMonitor
     /// <summary>
     /// Calculates busy CPU percentage from two GetSystemTimes samples.
     /// Kernel time includes idle time, as defined by the Windows API.
+    /// On systems with more than 64 logical processors, GetSystemTimes reports
+    /// the primary processor group only.
     /// Returns null for a first/invalid sample or a counter reset.
     /// </summary>
     public static double? CalculateCpuUsagePercent(
