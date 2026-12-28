@@ -40,7 +40,7 @@ public sealed class AppendOnlyWalTests
         storage.Append(new byte[] { 0x57, 0x41, 0x4C, 0x31 }); // partial next header
         var result = WalScanner.Scan(storage);
         Assert.Equal(WalScanStatus.TornTail, result.Status);
-        Assert.Equal(1, result.Records.Count);
+        Assert.Single(result.Records);
         Assert.Equal(result.Records[0].EndOffset, result.LastValidOffset);
     }
 
@@ -54,7 +54,7 @@ public sealed class AppendOnlyWalTests
 
         var result = WalScanner.Scan(storage);
         Assert.Equal(WalScanStatus.TornTail, result.Status);
-        Assert.Equal(0, result.Records.Count);
+        Assert.Empty(result.Records);
         Assert.Equal(0, result.LastValidOffset);
     }
 
