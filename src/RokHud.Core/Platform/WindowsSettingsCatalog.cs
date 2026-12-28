@@ -15,13 +15,18 @@ public enum WindowsSettingsCategory
 /// A curated, fixed Windows Settings destination. The URI is application-owned data,
 /// never supplied as an arbitrary command by a user, manifest, or extension.
 /// </summary>
+/// <summary>A fixed Windows Settings destination.</summary>
+/// <param name="MinimumBuild">
+/// Earliest verified Windows build for this destination, or null when the
+/// URI's minimum build is not established. A null value makes no availability claim.
+/// </param>
 public sealed record WindowsSettingsLink(
     string Id,
     string Title,
     string Description,
     WindowsSettingsCategory Category,
     string Uri,
-    int MinimumBuild = 10240);
+    int? MinimumBuild = null);
 
 public static class WindowsSettingsCatalog
 {
