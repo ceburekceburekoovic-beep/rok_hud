@@ -6,6 +6,7 @@ namespace RokHud.Core.Journal;
 /// </summary>
 public interface IWalStorage : IDisposable
 {
+    object SyncRoot { get; }
     long Length { get; }
     int Read(long offset, Span<byte> destination);
     void Append(ReadOnlySpan<byte> data);
@@ -31,6 +32,8 @@ public sealed class FileWalStorage : IWalStorage
             bufferSize: 4096,
             FileOptions.SequentialScan);
     }
+
+    public object SyncRoot => _gate;
 
     public long Length
     {
