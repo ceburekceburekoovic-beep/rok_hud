@@ -309,8 +309,10 @@ public sealed class JournalReplayTests
     [InlineData("null")]
     public void JournalEventCodec_RejectsNonStringTargetState(string jsonValue)
     {
-        var payload = Encoding.UTF8.GetBytes(
-            $"""{"event_type":"TransactionStateChanged","tx_id":"tx-a","sequence":1,"idempotency_key":"k","target_state":{{jsonValue}}}""");
+        var payloadJson =
+            "{\"event_type\":\"TransactionStateChanged\",\"tx_id\":\"tx-a\",\"sequence\":1,\"idempotency_key\":\"k\",\"target_state\":" +
+            jsonValue + "}";
+        var payload = Encoding.UTF8.GetBytes(payloadJson);
 
         Assert.Throws<InvalidDataException>(() =>
             JournalEventCodec.DecodeAndValidate(payload, 1));
