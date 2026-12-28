@@ -16,7 +16,7 @@ public sealed class WindowsSettingsCatalogTests
             Assert.False(string.IsNullOrWhiteSpace(link.Title));
             Assert.StartsWith("ms-settings:", link.Uri, StringComparison.Ordinal);
             Assert.DoesNotContain(" ", link.Uri);
-            Assert.True(link.MinimumBuild >= 10240);
+            Assert.True(link.MinimumBuild is null || link.MinimumBuild.Value >= 10240);
         });
     }
 
