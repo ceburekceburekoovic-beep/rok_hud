@@ -7,6 +7,7 @@ public sealed record SystemResourceSnapshot(
     double? CpuUsagePercent,
     ulong TotalPhysicalMemoryBytes,
     ulong AvailablePhysicalMemoryBytes,
+    bool DriveInventoryAvailable,
     IReadOnlyList<DriveResourceInfo> Drives,
     IReadOnlyList<NetworkAdapterResourceInfo> NetworkAdapters,
     bool NetworkStatisticsAvailable);
