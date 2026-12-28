@@ -20,6 +20,23 @@ public sealed class WindowsSettingsCatalogTests
         });
     }
 
+
+    [Fact]
+    public void Catalog_CannotBeMutatedByConsumers()
+    {
+        var mutableView = Assert.IsAssignableFrom<IList<WindowsSettingsLink>>(WindowsSettingsCatalog.All);
+
+        Assert.Throws<NotSupportedException>(() =>
+            mutableView.Add(new WindowsSettingsLink(
+                "injected",
+                "Injected",
+                "Must not be added by consumers.",
+                WindowsSettingsCategory.System,
+                "ms-settings:evil")));
+
+        Assert.Null(WindowsSettingsCatalog.FindById("injected"));
+    }
+
     [Fact]
     public void FindById_ReturnsKnownLinkAndRejectsUnknownInput()
     {
