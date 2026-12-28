@@ -42,7 +42,7 @@ public sealed class AppendOnlyWal
         try
         {
             _ = new UTF8Encoding(false, true).GetString(utf8Json);
-            using var document = JsonDocument.Parse(utf8Json);
+            using var document = JsonDocument.Parse(utf8Json.ToArray());
             if (document.RootElement.ValueKind is not (JsonValueKind.Object or JsonValueKind.Array))
                 throw new JsonException("WAL payload root must be an object or array.");
         }
