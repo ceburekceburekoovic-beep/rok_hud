@@ -51,6 +51,10 @@ jobs:
         run: dotnet restore apps/ui-shell/RokHud.UI.csproj
       - name: Build WPF UI
         run: dotnet build apps/ui-shell/RokHud.UI.csproj --configuration Release --no-restore
+      - name: Restore Windows provider tests
+        run: dotnet restore tests/RokHud.Windows.Tests/RokHud.Windows.Tests.csproj
+      - name: Test Windows providers
+        run: dotnet test tests/RokHud.Windows.Tests/RokHud.Windows.Tests.csproj --configuration Release --no-restore
 
   recovery-cli:
     name: Native recovery CLI scaffold
