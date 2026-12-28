@@ -59,4 +59,49 @@ public sealed class ProcessCpuUsageTrackerTests
         Assert.Null(tracker.Update(
             42, 100, TimeSpan.FromSeconds(1).Ticks, 2000, 1000, 2));
     }
+
+    [Fact]
+    public void Update_RejectsInvalidProcessId()
+    {
+        var tracker = new ProcessCpuUsageTracker();
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => tracker.Update(0, 100, 0, 1000, 1000, 4));
+    }
+
+    [Fact]
+    public void Update_RejectsNegativeProcessStartTime()
+    {
+        var tracker = new ProcessCpuUsageTracker();
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => tracker.Update(42, -1, 0, 1000, 1000, 4));
+    }
+
+    [Fact]
+    public void Update_RejectsNegativeProcessorTime()
+    {
+        var tracker = new ProcessCpuUsageTracker();
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => tracker.Update(42, 100, -1, 1000, 1000, 4));
+    }
+
+    [Fact]
+    public void Update_RejectsNonPositiveTimestampFrequency()
+    {
+        var tracker = new ProcessCpuUsageTracker();
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => tracker.Update(42, 100, 0, 1000, 0, 4));
+    }
+
+    [Fact]
+    public void Update_RejectsNonPositiveLogicalProcessorCount()
+    {
+        var tracker = new ProcessCpuUsageTracker();
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => tracker.Update(42, 100, 0, 1000, 1000, 0));
+    }
 }
