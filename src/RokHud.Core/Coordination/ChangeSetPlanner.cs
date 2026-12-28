@@ -144,9 +144,10 @@ public sealed class ChangeSetPlanner
             if (string.IsNullOrWhiteSpace(operation.Request.ProviderId) ||
                 string.IsNullOrWhiteSpace(operation.Request.OperationCode) ||
                 string.IsNullOrWhiteSpace(operation.Request.ResourceScope) ||
-                string.IsNullOrWhiteSpace(operation.Request.IdempotencyKey))
+                string.IsNullOrWhiteSpace(operation.Request.IdempotencyKey) ||
+                operation.Request.Parameters is null)
             {
-                errors.Add($"Operation '{operation.LocalId}' has an incomplete provider request.");
+                errors.Add($"Operation '{operation.LocalId}' has an incomplete provider request or null parameters.");
             }
 
             if (!string.IsNullOrWhiteSpace(operation.Request.IdempotencyKey) &&
