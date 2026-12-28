@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using RokHud.Core.ProcessIntelligence;
 using RokHud.Windows.Power;
@@ -85,9 +86,27 @@ public partial class MainWindow : Window
                 ? "Не задано"
                 : Path.GetFileName(currentPath);
             CurrentWallpaperText.ToolTip = currentPath ?? "Не задано";
+            CurrentWallpaperPreview.Source = null;
+            WallpaperPreviewPlaceholder.Visibility = Visibility.Visible;
+
+            if (!string.IsNullOrWhiteSpace(currentPath) && File.Exists(currentPath))
+            {
+                var preview = new BitmapImage();
+                preview.BeginInit();
+                preview.CacheOption = BitmapCacheOption.OnLoad;
+                preview.DecodePixelWidth = 380;
+                preview.UriSource = new Uri(currentPath, UriKind.Absolute);
+                preview.EndInit();
+                preview.Freeze();
+
+                CurrentWallpaperPreview.Source = preview;
+                WallpaperPreviewPlaceholder.Visibility = Visibility.Collapsed;
+            }
         }
         catch (Exception ex)
         {
+            CurrentWallpaperPreview.Source = null;
+            WallpaperPreviewPlaceholder.Visibility = Visibility.Visible;
             CurrentWallpaperText.Text = "Не удалось прочитать текущие обои";
             CurrentWallpaperText.ToolTip = ex.Message;
         }
