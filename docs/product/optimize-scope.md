@@ -71,7 +71,7 @@ Initial groups:
 - **Privacy and permissions:** Location, Camera, Microphone, Diagnostics. For Windows 11 per-app background permissions, open Installed apps and then the app's Advanced options.
 - **Windows maintenance:** Windows Update, Delivery Optimization, Recovery, Troubleshooting.
 
-Each entry needs a stable ID, category, display name, URI, minimum supported Windows build (if known), and a tested/fallback status. Opening a URI must use the OS shell API with a fixed catalog value; never accept arbitrary command text from a manifest or UI input.
+Each entry needs a stable ID, category, display name, URI, minimum supported Windows build (only when verified), and a tested/fallback status. An unknown minimum build must remain unspecified rather than implying universal availability. Opening a URI must use the OS shell API with a fixed catalog value; never accept arbitrary command text from a manifest or UI input.
 
 ## Safety and implementation gates
 
