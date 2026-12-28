@@ -52,7 +52,7 @@ public static class WindowsPlatformDetector
         return "Windows (unsupported/unknown release)";
     }
 
-    [DllImport("ntdll.dll", CharSet = CharSet.Unicode)]
+    [DllImport("ntdll.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
     private static extern int RtlGetVersion(ref OsVersionInfoEx version);
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
