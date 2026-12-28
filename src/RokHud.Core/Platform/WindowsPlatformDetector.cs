@@ -30,9 +30,9 @@ public static class WindowsPlatformDetector
         var family = Classify((int)version.MajorVersion, (int)version.MinorVersion, (int)version.BuildNumber, isWorkstation);
 
         return new WindowsPlatformInfo(
-            version.MajorVersion,
-            version.MinorVersion,
-            version.BuildNumber,
+            (int)version.MajorVersion,
+            (int)version.MinorVersion,
+            (int)version.BuildNumber,
             isWorkstation,
             family);
     }
