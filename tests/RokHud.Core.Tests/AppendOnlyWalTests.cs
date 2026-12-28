@@ -1,4 +1,5 @@
 using System.Text;
+using Xunit;
 using RokHud.Core.Journal;
 
 namespace RokHud.Core.Tests;
