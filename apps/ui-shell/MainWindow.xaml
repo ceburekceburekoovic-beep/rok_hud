@@ -297,7 +297,7 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="PID" Binding="{Binding Id}" Width="110"/>
                                 <DataGridTextColumn Header="Процесс" Binding="{Binding Name}" Width="*"/>
-                                <DataGridTextColumn Header="CPU" Binding="{Binding CpuDisplay}" SortMemberPath="CpuPercent" Width="100"/>
+                                <DataGridTextColumn Header="CPU" Binding="{Binding CpuDisplay}" CanUserSort="False" Width="100"/>
                                 <DataGridTextColumn Header="Память" Binding="{Binding MemoryMiB, StringFormat={}{0:F1} MiB}" Width="150"/>
                             </DataGrid.Columns>
                         </DataGrid>
