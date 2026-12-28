@@ -53,7 +53,7 @@ public sealed class WindowsResourceMonitorTests
         var snapshot = monitor.Capture();
 
         Assert.True(snapshot.SampledAtUtc.Offset == TimeSpan.Zero);
-        Assert.True(snapshot.LogicalProcessorCount > 0);
+        Assert.True(snapshot.AvailableLogicalProcessorCount > 0);
         Assert.True(snapshot.TotalPhysicalMemoryBytes > 0);
         Assert.True(snapshot.AvailablePhysicalMemoryBytes <= snapshot.TotalPhysicalMemoryBytes);
         Assert.True(snapshot.DriveInventoryAvailable);
