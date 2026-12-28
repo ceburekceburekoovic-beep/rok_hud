@@ -25,8 +25,48 @@ public sealed class ContractSchemaCompatibilityTests
             Assert.False(journalDocument.RootElement.TryGetProperty("created_at_utc", out _));
         }
         AssertValid("journal-step.schema.json", journalStepJson);
-        AssertValid("install-fingerprint.schema.json", InstallFingerprintJson());
+
+        var fingerprintJson = InstallFingerprintJson();
+        using (var fingerprintDocument = JsonDocument.Parse(fingerprintJson))
+        {
+            var root = fingerprintDocument.RootElement;
+            Assert.False(root.GetProperty("evidence").TryGetProperty("installation_image_sample_sha256", out _));
+            Assert.False(root.GetProperty("evidence").TryGetProperty("install_date_utc", out _));
+            Assert.False(root.GetProperty("evidence").GetProperty("windows_volume").TryGetProperty("partition_guid", out _));
+            Assert.False(root.GetProperty("revalidation").TryGetProperty("notes", out _));
+        }
+        AssertValid("install-fingerprint.schema.json", fingerprintJson);
         AssertValid("offline-profile-target.schema.json", OfflineProfileTargetJson());
+    }
+
+    [Fact]
+    public void JournalStep_DeserializesMissingOptionalTimestampAsNull()
+    {
+        var json = JournalStepJson();
+        var roundTrip = ContractJson.Deserialize<JournalStep>(json);
+
+        Assert.Null(roundTrip.CreatedAtUtc);
+        Assert.DoesNotContain("created_at_utc", ContractJson.Serialize(roundTrip), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void IntegerFields_AcceptMathematicallyIntegralJsonNumbersAndRoundTrip()
+    {
+        var provider = Mutate(ProviderRequestJson(), root =>
+            root["resource_scope"]!["quota"] = JsonNode.Parse("1.0"));
+        AssertValid("provider-request.schema.json", provider.ToJsonString());
+        var providerRoundTrip = ContractJson.Deserialize<ProviderRequest>(provider.ToJsonString());
+        Assert.Equal(JsonValueKind.Number, providerRoundTrip.ResourceScope["quota"].ValueKind);
+        Assert.Equal(1m, providerRoundTrip.ResourceScope["quota"].GetDecimal());
+        Assert.Contains("\"quota\":1", ContractJson.Serialize(providerRoundTrip), StringComparison.Ordinal);
+
+        var journal = Mutate(JournalStepJson(), root =>
+            root["target_resource"]!["revision"] = JsonNode.Parse("1.0"));
+        AssertValid("journal-step.schema.json", journal.ToJsonString());
+        var journalRoundTrip = ContractJson.Deserialize<JournalStep>(journal.ToJsonString());
+        Assert.Equal(JsonValueKind.Number, journalRoundTrip.TargetResource["revision"].ValueKind);
+        Assert.Equal(1m, journalRoundTrip.TargetResource["revision"].GetDecimal());
+        Assert.Contains("\"revision\":1", ContractJson.Serialize(journalRoundTrip), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -45,20 +85,6 @@ public sealed class ContractSchemaCompatibilityTests
             Mutate(ProviderRequestJson(), root => root["resource_scope"]!["quota"] = 1.5m));
         AssertInvalid("provider-request.schema.json",
             Mutate(ProviderRequestJson(), root => root["resource_scope"]!["quota"] = (JsonNode?)null));
-    }
-
-    [Fact]
-    public void IntegerFields_AcceptMathematicallyIntegralJsonNumbers()
-    {
-        var provider = Mutate(ProviderRequestJson(), root =>
-            root["resource_scope"]!["quota"] = JsonNode.Parse("1.0"));
-        AssertValid("provider-request.schema.json", provider.ToJsonString());
-        AssertBoundaryAccepts<ProviderRequest>(provider);
-
-        var journal = Mutate(JournalStepJson(), root =>
-            root["target_resource"]!["revision"] = JsonNode.Parse("1.0"));
-        AssertValid("journal-step.schema.json", journal.ToJsonString());
-        AssertBoundaryAccepts<JournalStep>(journal);
     }
 
     [Fact]
@@ -145,12 +171,6 @@ public sealed class ContractSchemaCompatibilityTests
         return names.ToDictionary(
             name => name,
             name => JsonSchema.FromFile(Path.Combine(SchemaDirectory, name)));
-    }
-
-    private static void AssertBoundaryAccepts<T>(JsonObject instance)
-    {
-        var exception = Record.Exception(() => ContractJson.Deserialize<T>(instance.ToJsonString()));
-        Assert.Null(exception);
     }
 
     private static JsonObject Mutate(string json, Action<JsonObject> mutation)
