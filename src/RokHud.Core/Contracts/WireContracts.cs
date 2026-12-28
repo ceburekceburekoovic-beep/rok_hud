@@ -185,7 +185,7 @@ public static class ContractJson
     public static T DeserializeStructural<T>(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
-        ValidateWireJson<T>(json);
+        ValidateStructuralInvariants<T>(json);
         return JsonSerializer.Deserialize<T>(json, SerializerOptions)
             ?? throw new JsonException($"JSON payload for {typeof(T).Name} cannot be null.");
     }
