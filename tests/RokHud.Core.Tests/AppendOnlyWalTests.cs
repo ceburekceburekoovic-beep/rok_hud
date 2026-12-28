@@ -31,7 +31,7 @@ public sealed class AppendOnlyWalTests
     }
 
     [Fact]
-    public void Scanner_ReportsIncompletePayloadAsTornTail()
+    public void Scanner_ReportsPartialNextHeaderAsTornTail()
     {
         using var storage = new MemoryWalStorage();
         var wal = new AppendOnlyWal(storage);
@@ -118,11 +118,9 @@ public sealed class AppendOnlyWalTests
     }
 
     [Fact]
-    public void Scanner_ReportsInvalidJsonPayload()
+    public void Append_RejectsInvalidJsonBeforeWriting()
     {
         using var storage = new MemoryWalStorage();
-        // Build a valid frame with a valid checksum through the writer, then corrupt and reframe
-        // is intentionally not exposed; invalid JSON is rejected by AppendJson before writing.
         var wal = new AppendOnlyWal(storage);
         Assert.Throws<System.Text.Json.JsonException>(() =>
             wal.AppendJson(Encoding.UTF8.GetBytes("not-json")));
@@ -161,7 +159,6 @@ public sealed class AppendOnlyWalTests
         {
             if (offset >= _bytes.Count) return 0;
             var count = Math.Min(destination.Length, _bytes.Count - (int)offset);
-            _bytes.CopyTo((int)offset, destination[..count].ToArray(), 0, count);
             for (var i = 0; i < count; i++) destination[i] = _bytes[(int)offset + i];
             return count;
         }
