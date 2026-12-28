@@ -50,7 +50,7 @@ public sealed class AppendOnlyWal
             throw new JsonException("WAL payload is not valid UTF-8.", ex);
         }
 
-        lock (_gate)
+        lock (_storage.SyncRoot)
         {
             var scan = WalScanner.Scan(_storage, _maxRecordSize);
             if (!scan.IsClean)
