@@ -165,23 +165,24 @@ public sealed record OfflineProfileTarget
 }
 
 /// <summary>
-/// Strict JSON boundary for the four v1 wire contracts. This enforces invariants
-/// that are easy to violate through permissive CLR types; full schema conformance
-/// is also tested against the repository's Draft 2020-12 schemas.
+/// Structural JSON boundary for the four v1 wire contracts. This enforces a
+/// limited set of structural invariants, not every constraint in the JSON Schemas.
+/// Callers that require full contract conformance must validate against the
+/// corresponding Draft 2020-12 schema before treating the payload as authorized.
 /// </summary>
 public static class ContractJson
 {
     private static readonly JsonSerializerOptions SerializerOptions = CreateSerializerOptions();
 
-    public static string Serialize<T>(T value)
+    public static string SerializeStructural<T>(T value)
     {
         ArgumentNullException.ThrowIfNull(value);
         var json = JsonSerializer.Serialize(value, SerializerOptions);
-        ValidateWireJson<T>(json);
+        ValidateStructuralInvariants<T>(json);
         return json;
     }
 
-    public static T Deserialize<T>(string json)
+    public static T DeserializeStructural<T>(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
         ValidateWireJson<T>(json);
@@ -189,7 +190,7 @@ public static class ContractJson
             ?? throw new JsonException($"JSON payload for {typeof(T).Name} cannot be null.");
     }
 
-    private static void ValidateWireJson<T>(string json)
+    private static void ValidateStructuralInvariants<T>(string json)
     {
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
@@ -354,6 +355,7 @@ public static class ContractJson
 
 public static class ProviderRequestCodec
 {
-    public static ProviderRequest DeserializeStrict(string json) =>
-        ContractJson.Deserialize<ProviderRequest>(json);
+    /// <summary>Deserializes after structural checks only; it does not validate the full provider-request schema.</summary>
+    public static ProviderRequest DeserializeStructural(string json) =>
+        ContractJson.DeserializeStructural<ProviderRequest>(json);
 }
