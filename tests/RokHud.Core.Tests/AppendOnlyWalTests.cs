@@ -24,6 +24,25 @@ public sealed class AppendOnlyWalTests
     }
 
     [Fact]
+    public void MultipleWalInstances_SharedStorage_AllocateUniqueSequences()
+    {
+        using var storage = new MemoryWalStorage();
+        var first = new AppendOnlyWal(storage);
+        var second = new AppendOnlyWal(storage);
+
+        Parallel.For(0, 40, index =>
+        {
+            var wal = index % 2 == 0 ? first : second;
+            wal.Append(new { index });
+        });
+
+        var result = WalScanner.Scan(storage);
+        Assert.Equal(WalScanStatus.EndOfFile, result.Status);
+        Assert.Equal(40L, result.RecordCount);
+        Assert.Equal(40UL, result.LastSequence);
+    }
+
+    [Fact]
     public void Scanner_ReportsIncompleteHeaderAsTornTail()
     {
         using var storage = new MemoryWalStorage();
@@ -155,6 +174,7 @@ public sealed class AppendOnlyWalTests
     private sealed class MemoryWalStorage : IWalStorage
     {
         private readonly List<byte> _bytes = [];
+        public object SyncRoot { get; } = new();
         public int FlushCount { get; private set; }
         public int FailNextAppendAfterBytes { get; set; }
         public long Length => _bytes.Count;
