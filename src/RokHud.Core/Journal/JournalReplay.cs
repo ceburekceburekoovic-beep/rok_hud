@@ -61,7 +61,7 @@ public static class JournalReplay
         eventError?.Throw();
 
         var snapshot = new ReadOnlyDictionary<string, TransactionState>(
-            new Dictionary<string, TransactionState>(machine.States, StringComparer.Ordinal));
+            machine.States.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal));
 
         return new JournalReplayResult(
             scan,
