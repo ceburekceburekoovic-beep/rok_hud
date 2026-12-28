@@ -14,10 +14,16 @@ public sealed class ProcessCpuUsageTracker
     {
         if (processId <= 0)
             throw new ArgumentOutOfRangeException(nameof(processId));
-        if (processStartTimeTicks < 0 || totalProcessorTimeTicks < 0)
+
+        if (processStartTimeTicks < 0)
+            throw new ArgumentOutOfRangeException(nameof(processStartTimeTicks));
+
+        if (totalProcessorTimeTicks < 0)
             throw new ArgumentOutOfRangeException(nameof(totalProcessorTimeTicks));
+
         if (timestampFrequency <= 0)
             throw new ArgumentOutOfRangeException(nameof(timestampFrequency));
+
         if (logicalProcessorCount <= 0)
             throw new ArgumentOutOfRangeException(nameof(logicalProcessorCount));
 

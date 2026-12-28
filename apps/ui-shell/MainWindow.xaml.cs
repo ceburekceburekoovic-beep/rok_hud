@@ -268,7 +268,7 @@ public partial class MainWindow : Window
         }
         finally
         {
-            ApplyPowerPlanButton.IsEnabled = true;
+            UpdatePowerPlanActionState();
             RefreshPowerPlansButton.IsEnabled = true;
         }
     }
