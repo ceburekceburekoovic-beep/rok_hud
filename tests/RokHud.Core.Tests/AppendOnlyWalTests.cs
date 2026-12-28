@@ -24,6 +24,34 @@ public sealed class AppendOnlyWalTests
     }
 
     [Fact]
+    public void FileStorage_ReopenAndAppend_PreservesValidatedJournal()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.wal");
+        try
+        {
+            using (var firstStorage = new FileWalStorage(path))
+            {
+                var firstWal = new AppendOnlyWal(firstStorage);
+                Assert.Equal(1UL, firstWal.Append(new { action = "before-reopen" }));
+            }
+
+            using (var secondStorage = new FileWalStorage(path))
+            {
+                var secondWal = new AppendOnlyWal(secondStorage);
+                var scan = secondWal.Scan();
+                Assert.Equal(WalScanStatus.EndOfFile, scan.Status);
+                Assert.Equal(1L, scan.RecordCount);
+                Assert.Equal(1UL, scan.LastSequence);
+                Assert.Equal(2UL, secondWal.Append(new { action = "after-reopen" }));
+            }
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void MultipleWalInstances_SharedStorage_AllocateUniqueSequences()
     {
         using var storage = new MemoryWalStorage();
