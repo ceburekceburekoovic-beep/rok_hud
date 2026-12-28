@@ -44,6 +44,20 @@ public sealed class AppendOnlyWalTests
     }
 
     [Fact]
+    public void Scanner_ReportsIncompletePayloadAsTornTail()
+    {
+        using var storage = new MemoryWalStorage();
+        var wal = new AppendOnlyWal(storage);
+        wal.AppendJson(Encoding.UTF8.GetBytes("{\"a\":1}"));
+        storage.Truncate(storage.Length - 2);
+
+        var result = WalScanner.Scan(storage);
+        Assert.Equal(WalScanStatus.TornTail, result.Status);
+        Assert.Equal(0, result.Records.Count);
+        Assert.Equal(0, result.LastValidOffset);
+    }
+
+    [Fact]
     public void Append_RefusesToContinueAfterTornTail()
     {
         using var storage = new MemoryWalStorage();
@@ -116,6 +130,17 @@ public sealed class AppendOnlyWalTests
     }
 
     [Fact]
+    public void Append_AfterPartialWriteFailure_IsBlockedUntilExplicitRepair()
+    {
+        using var storage = new MemoryWalStorage { FailNextAppendAfterBytes = 7 };
+        var wal = new AppendOnlyWal(storage);
+        Assert.Throws<IOException>(() => wal.AppendJson(Encoding.UTF8.GetBytes("{\"first\":true}")));
+        Assert.Equal(WalScanStatus.TornTail, WalScanner.Scan(storage).Status);
+        Assert.Throws<InvalidDataException>(() =>
+            wal.AppendJson(Encoding.UTF8.GetBytes("{\"second\":true}")));
+    }
+
+    [Fact]
     public void Append_RejectsPayloadOverLimitWithoutWriting()
     {
         using var storage = new MemoryWalStorage();
@@ -129,6 +154,7 @@ public sealed class AppendOnlyWalTests
     {
         private readonly List<byte> _bytes = [];
         public int FlushCount { get; private set; }
+        public int FailNextAppendAfterBytes { get; set; }
         public long Length => _bytes.Count;
 
         public int Read(long offset, Span<byte> destination)
@@ -142,6 +168,14 @@ public sealed class AppendOnlyWalTests
 
         public void Append(ReadOnlySpan<byte> data)
         {
+            if (FailNextAppendAfterBytes > 0)
+            {
+                var count = Math.Min(FailNextAppendAfterBytes, data.Length);
+                for (var i = 0; i < count; i++) _bytes.Add(data[i]);
+                FailNextAppendAfterBytes = 0;
+                throw new IOException("Injected partial append failure.");
+            }
+
             foreach (var value in data) _bytes.Add(value);
         }
 
@@ -163,6 +197,11 @@ public sealed class AppendOnlyWalTests
             for (var i = 0; i < bytes.Length; i++) _bytes[offset + i] = bytes[i];
         }
         public void Clear() => _bytes.Clear();
+        public void Truncate(long length)
+        {
+            if (length < 0 || length > _bytes.Count) throw new ArgumentOutOfRangeException(nameof(length));
+            _bytes.RemoveRange((int)length, _bytes.Count - (int)length);
+        }
         public void Dispose() { }
     }
 }
