@@ -17,13 +17,16 @@ public static class WalScanner
 
     private const ushort SupportedFlags = 0;
 
-    public static WalScanResult Scan(IWalStorage storage, int maxRecordSize = DefaultMaxRecordSize)
+    public static WalScanResult Scan(
+        IWalStorage storage,
+        int maxRecordSize = DefaultMaxRecordSize,
+        Action<WalRecord>? onRecord = null)
     {
         ArgumentNullException.ThrowIfNull(storage);
         if (maxRecordSize <= 0) throw new ArgumentOutOfRangeException(nameof(maxRecordSize));
 
-        var records = new List<WalRecord>();
         long offset = 0;
+        long recordCount = 0;
         ulong expectedSequence = 1;
         var fileLength = storage.Length;
         Span<byte> header = stackalloc byte[HeaderSize];
@@ -32,7 +35,7 @@ public static class WalScanner
         {
             var remaining = fileLength - offset;
             if (remaining < HeaderSize)
-                return Result(WalScanStatus.TornTail, records, offset, "EOF inside record header.");
+                return Result(WalScanStatus.TornTail, recordCount, expectedSequence - 1, offset, "EOF inside record header.");
 
             if (!ReadExactly(storage, offset, header))
                 return Result(WalScanStatus.TornTail, records, offset, "EOF while reading record header.");
@@ -46,13 +49,13 @@ public static class WalScanner
 
             if (magic != Magic || flags != SupportedFlags || payloadLength == 0 ||
                 payloadLength > maxRecordSize)
-                return Result(WalScanStatus.InvalidHeader, records, offset, "Invalid magic, flags, or payload length.");
+                return Result(WalScanStatus.InvalidHeader, recordCount, expectedSequence - 1, offset, "Invalid magic, flags, or payload length.");
 
             if (version != CurrentVersion)
-                return Result(WalScanStatus.UnsupportedVersion, records, offset, $"Unsupported WAL version {version}.");
+                return Result(WalScanStatus.UnsupportedVersion, recordCount, expectedSequence - 1, offset, $"Unsupported WAL version {version}.");
 
             if (sequence != expectedSequence)
-                return Result(WalScanStatus.SequenceGap, records, offset,
+                return Result(WalScanStatus.SequenceGap, recordCount, expectedSequence - 1, offset,
                     $"Expected sequence {expectedSequence}, found {sequence}.");
 
             var recordEnd = checked(offset + HeaderSize + payloadLength);
@@ -65,33 +68,34 @@ public static class WalScanner
 
             var actualChecksum = Crc32C.Compute(header[..20], payload);
             if (actualChecksum != expectedChecksum)
-                return Result(WalScanStatus.CorruptChecksum, records, offset, "CRC32C mismatch.");
+                return Result(WalScanStatus.CorruptChecksum, recordCount, expectedSequence - 1, offset, "CRC32C mismatch.");
 
             try
             {
                 _ = new UTF8Encoding(false, true).GetString(payload);
                 using var document = JsonDocument.Parse(payload);
                 if (document.RootElement.ValueKind is not (JsonValueKind.Object or JsonValueKind.Array))
-                    return Result(WalScanStatus.CorruptPayload, records, offset, "WAL JSON payload must be an object or array.");
+                    return Result(WalScanStatus.CorruptPayload, recordCount, expectedSequence - 1, offset, "WAL JSON payload must be an object or array.");
             }
             catch (Exception ex) when (ex is DecoderFallbackException or JsonException)
             {
                 return Result(WalScanStatus.CorruptPayload, records, offset, "Payload is not valid UTF-8 JSON.");
             }
 
-            records.Add(new WalRecord(sequence, payload, offset, recordEnd));
+            onRecord?.Invoke(new WalRecord(sequence, payload, offset, recordEnd));
+            recordCount++;
             offset = recordEnd;
             expectedSequence++;
             if (expectedSequence == 0)
-                return Result(WalScanStatus.InvalidHeader, records, offset, "Sequence number exhausted.");
+                return Result(WalScanStatus.InvalidHeader, recordCount, expectedSequence - 1, offset, "Sequence number exhausted.");
         }
 
-        return Result(WalScanStatus.EndOfFile, records, offset, null);
+        return Result(WalScanStatus.EndOfFile, recordCount, expectedSequence - 1, offset, null);
     }
 
     private static WalScanResult Result(
-        WalScanStatus status, List<WalRecord> records, long validOffset, string? error) =>
-        new(status, records.AsReadOnly(), validOffset, error);
+        WalScanStatus status, long recordCount, ulong lastSequence, long validOffset, string? error) =>
+        new(status, recordCount, lastSequence, validOffset, error);
 
     private static bool ReadExactly(IWalStorage storage, long offset, Span<byte> destination)
     {
