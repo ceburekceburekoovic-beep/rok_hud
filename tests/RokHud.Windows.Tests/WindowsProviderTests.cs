@@ -38,7 +38,7 @@ public sealed class WindowsProviderTests
 
         var wallpaper = provider.GetCurrentWallpaper();
 
-        Assert.True(wallpaper is null || !string.IsNullOrWhiteSpace(wallpaper));
+        Assert.True(wallpaper is null || Path.IsPathFullyQualified(wallpaper));
     }
 
     [Fact]
