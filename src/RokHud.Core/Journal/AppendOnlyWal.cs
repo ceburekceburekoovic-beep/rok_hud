@@ -12,7 +12,6 @@ public sealed class AppendOnlyWal
 {
     private readonly IWalStorage _storage;
     private readonly int _maxRecordSize;
-    private readonly object _gate = new();
 
     public AppendOnlyWal(IWalStorage storage, int maxRecordSize = WalScanner.DefaultMaxRecordSize)
     {
@@ -23,7 +22,7 @@ public sealed class AppendOnlyWal
 
     public WalScanResult Scan()
     {
-        lock (_gate) return WalScanner.Scan(_storage, _maxRecordSize);
+        lock (_storage.SyncRoot) return WalScanner.Scan(_storage, _maxRecordSize);
     }
 
     public ulong Append<T>(T value)
