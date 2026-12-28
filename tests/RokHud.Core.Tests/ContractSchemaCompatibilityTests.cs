@@ -40,24 +40,49 @@ public sealed class ContractSchemaCompatibilityTests
     }
 
     [Fact]
+    public void JournalStep_RoundTripsExplicitNullCompensationSpec()
+    {
+        var json = Mutate(JournalStepJson(), root => root["compensation_spec"] = null).ToJsonString();
+
+        var deserialized = ContractJson.DeserializeStructural<JournalStep>(json);
+
+        Assert.Null(deserialized.CompensationSpec);
+        using var roundTrip = JsonDocument.Parse(ContractJson.SerializeStructural(deserialized));
+        Assert.Equal(JsonValueKind.Null, roundTrip.RootElement.GetProperty("compensation_spec").ValueKind);
+    }
+
+    [Fact]
+    public void ProviderRequestSchema_RejectsInvalidIdentifierAndTokenConstraints()
+    {
+        AssertInvalid("provider-request.schema.json",
+            Mutate(ProviderRequestJson(), root => root["provider_id"] = "Invalid Provider"));
+        AssertInvalid("provider-request.schema.json",
+            Mutate(ProviderRequestJson(), root => root["session_token"] = "short"));
+        AssertInvalid("provider-request.schema.json",
+            Mutate(ProviderRequestJson(), root => root["nonce"] = "short"));
+        AssertInvalid("provider-request.schema.json",
+            Mutate(ProviderRequestJson(), root => root["op_code"] = "set-theme"));
+    }
+
+    [Fact]
     public void JournalStep_DeserializesMissingOptionalTimestampAsNull()
     {
         var json = JournalStepJson();
-        var roundTrip = ContractJson.Deserialize<JournalStep>(json);
+        var roundTrip = ContractJson.DeserializeStructural<JournalStep>(json);
 
         Assert.Null(roundTrip.CreatedAtUtc);
-        Assert.DoesNotContain("created_at_utc", ContractJson.Serialize(roundTrip), StringComparison.Ordinal);
+        Assert.DoesNotContain("created_at_utc", ContractJson.SerializeStructural(roundTrip), StringComparison.Ordinal);
     }
 
     [Fact]
     public void InstallFingerprint_RoundTripKeepsMissingNotesAbsentAndPreservesDefaultValues()
     {
         var originalJson = InstallFingerprintJson();
-        var fingerprint = ContractJson.Deserialize<InstallFingerprint>(originalJson);
+        var fingerprint = ContractJson.DeserializeStructural<InstallFingerprint>(originalJson);
 
         Assert.Null(fingerprint.Revalidation.Notes);
 
-        var roundTripJson = ContractJson.Serialize(fingerprint);
+        var roundTripJson = ContractJson.SerializeStructural(fingerprint);
         using var roundTripDocument = JsonDocument.Parse(roundTripJson);
         var root = roundTripDocument.RootElement;
 
@@ -74,7 +99,7 @@ public sealed class ContractSchemaCompatibilityTests
             NtUserDatIsRegularFile = true,
             IntegrityVerified = false
         };
-        var checksJson = ContractJson.Serialize(new OfflineProfileTarget
+        var checksJson = ContractJson.SerializeStructural(new OfflineProfileTarget
         {
             SchemaVersion = "1.0",
             InstallationId = Guid.NewGuid(),
@@ -101,18 +126,18 @@ public sealed class ContractSchemaCompatibilityTests
         var provider = Mutate(ProviderRequestJson(), root =>
             root["resource_scope"]!["quota"] = JsonNode.Parse("1.0"));
         AssertValid("provider-request.schema.json", provider.ToJsonString());
-        var providerRoundTrip = ContractJson.Deserialize<ProviderRequest>(provider.ToJsonString());
+        var providerRoundTrip = ContractJson.DeserializeStructural<ProviderRequest>(provider.ToJsonString());
         Assert.Equal(JsonValueKind.Number, providerRoundTrip.ResourceScope["quota"].ValueKind);
         Assert.Equal(1m, providerRoundTrip.ResourceScope["quota"].GetDecimal());
-        Assert.Contains("\"quota\":1", ContractJson.Serialize(providerRoundTrip), StringComparison.Ordinal);
+        Assert.Contains("\"quota\":1", ContractJson.SerializeStructural(providerRoundTrip), StringComparison.Ordinal);
 
         var journal = Mutate(JournalStepJson(), root =>
             root["target_resource"]!["revision"] = JsonNode.Parse("1.0"));
         AssertValid("journal-step.schema.json", journal.ToJsonString());
-        var journalRoundTrip = ContractJson.Deserialize<JournalStep>(journal.ToJsonString());
+        var journalRoundTrip = ContractJson.DeserializeStructural<JournalStep>(journal.ToJsonString());
         Assert.Equal(JsonValueKind.Number, journalRoundTrip.TargetResource["revision"].ValueKind);
         Assert.Equal(1m, journalRoundTrip.TargetResource["revision"].GetDecimal());
-        Assert.Contains("\"revision\":1", ContractJson.Serialize(journalRoundTrip), StringComparison.Ordinal);
+        Assert.Contains("\"revision\":1", ContractJson.SerializeStructural(journalRoundTrip), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -168,21 +193,21 @@ public sealed class ContractSchemaCompatibilityTests
     [Fact]
     public void ContractJson_RejectsInvalidBoundaryValuesBeforeDeserialization()
     {
-        Assert.Throws<JsonException>(() => ContractJson.Deserialize<ProviderRequest>(
+        Assert.Throws<JsonException>(() => ContractJson.DeserializeStructural<ProviderRequest>(
             Mutate(ProviderRequestJson(), root => root["schema_version"] = "2.0").ToJsonString()));
-        Assert.Throws<JsonException>(() => ContractJson.Deserialize<ProviderRequest>(
+        Assert.Throws<JsonException>(() => ContractJson.DeserializeStructural<ProviderRequest>(
             Mutate(ProviderRequestJson(), root => root["resource_scope"]!["user"] = new JsonArray("nested")).ToJsonString()));
-        Assert.Throws<JsonException>(() => ContractJson.Deserialize<JournalStep>(
+        Assert.Throws<JsonException>(() => ContractJson.DeserializeStructural<JournalStep>(
             Mutate(JournalStepJson(), root => root["before_state"]!["encoding"] = "xml").ToJsonString()));
-        Assert.Throws<JsonException>(() => ContractJson.Deserialize<JournalStep>(
+        Assert.Throws<JsonException>(() => ContractJson.DeserializeStructural<JournalStep>(
             Mutate(JournalStepJson(), root => root["target_resource"]!["user"] = new JsonObject { ["x"] = 1 }).ToJsonString()));
-        Assert.Throws<JsonException>(() => ContractJson.Deserialize<ProviderRequest>(
+        Assert.Throws<JsonException>(() => ContractJson.DeserializeStructural<ProviderRequest>(
             Mutate(ProviderRequestJson(), root => root["resource_scope"]!["quota"] = 1.5m).ToJsonString()));
-        Assert.Throws<JsonException>(() => ContractJson.Deserialize<ProviderRequest>(
+        Assert.Throws<JsonException>(() => ContractJson.DeserializeStructural<ProviderRequest>(
             Mutate(ProviderRequestJson(), root => root["resource_scope"]!["quota"] = (JsonNode?)null).ToJsonString()));
-        Assert.Throws<JsonException>(() => ContractJson.Deserialize<JournalStep>(
+        Assert.Throws<JsonException>(() => ContractJson.DeserializeStructural<JournalStep>(
             Mutate(JournalStepJson(), root => root["target_resource"]!["revision"] = 1.5m).ToJsonString()));
-        Assert.Throws<JsonException>(() => ContractJson.Deserialize<JournalStep>(
+        Assert.Throws<JsonException>(() => ContractJson.DeserializeStructural<JournalStep>(
             Mutate(JournalStepJson(), root => root["target_resource"]!["revision"] = (JsonNode?)null).ToJsonString()));
     }
 
@@ -227,7 +252,7 @@ public sealed class ContractSchemaCompatibilityTests
         return node;
     }
 
-    private static string ProviderRequestJson() => ContractJson.Serialize(new ProviderRequest
+    private static string ProviderRequestJson() => ContractJson.SerializeStructural(new ProviderRequest
     {
         SchemaVersion = "1.0",
         RequestId = Guid.NewGuid(),
@@ -242,7 +267,7 @@ public sealed class ContractSchemaCompatibilityTests
         Payload = JsonSerializer.SerializeToElement(new { theme_id = "dark" })
     });
 
-    private static string JournalStepJson() => ContractJson.Serialize(new JournalStep
+    private static string JournalStepJson() => ContractJson.SerializeStructural(new JournalStep
     {
         SchemaVersion = "1.0",
         TransactionId = Guid.NewGuid(),
@@ -277,7 +302,7 @@ public sealed class ContractSchemaCompatibilityTests
         Value = JsonSerializer.SerializeToElement(new { value })
     };
 
-    private static string InstallFingerprintJson() => ContractJson.Serialize(new InstallFingerprint
+    private static string InstallFingerprintJson() => ContractJson.SerializeStructural(new InstallFingerprint
     {
         SchemaVersion = "1.0",
         InstallationId = Guid.NewGuid(),
@@ -303,7 +328,7 @@ public sealed class ContractSchemaCompatibilityTests
         }
     });
 
-    private static string OfflineProfileTargetJson() => ContractJson.Serialize(new OfflineProfileTarget
+    private static string OfflineProfileTargetJson() => ContractJson.SerializeStructural(new OfflineProfileTarget
     {
         SchemaVersion = "1.0",
         InstallationId = Guid.NewGuid(),
