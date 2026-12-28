@@ -51,7 +51,7 @@ public sealed class WindowsSettingsCatalogTests
         Assert.Equal("ms-settings:multitasking", WindowsSettingsCatalog.FindById("system-multitasking")?.Uri);
         Assert.Equal("ms-settings:privacy-feedback", WindowsSettingsCatalog.FindById("privacy-diagnostics")?.Uri);
         Assert.Equal("ms-settings:network-advancedsettings", WindowsSettingsCatalog.FindById("network-advanced")?.Uri);
-        Assert.Equal("ms-settings:appsfeatures", WindowsSettingsCatalog.FindById("privacy-background-apps")?.Uri);
+        Assert.Equal("ms-settings:appsfeatures", WindowsSettingsCatalog.FindById("apps-background-permissions")?.Uri);
         Assert.Null(WindowsSettingsCatalog.FindById("ms-settings:evil"));
     }
 
