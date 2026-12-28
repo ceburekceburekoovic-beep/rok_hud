@@ -174,6 +174,33 @@ public sealed class JournalReplayTests
     }
 
     [Fact]
+    public void JournalEventCodec_RejectsUnknownEventTypeAndMissingRequiredFields()
+    {
+        var unknownEventType = Encoding.UTF8.GetBytes(
+            """{"event_type":"UnknownEvent","tx_id":"tx-a","sequence":1,"idempotency_key":"k","target_state":"Prepared"}""");
+        Assert.Throws<InvalidDataException>(() => JournalEventCodec.DecodeAndValidate(unknownEventType, 1));
+
+        var missingIdempotencyKey = Encoding.UTF8.GetBytes(
+            """{"event_type":"TransactionStateChanged","tx_id":"tx-a","sequence":1,"target_state":"Prepared"}""");
+        Assert.Throws<InvalidDataException>(() => JournalEventCodec.DecodeAndValidate(missingIdempotencyKey, 1));
+    }
+
+    [Fact]
+    public void JournalReplay_FinalSnapshotCannotBeMutated()
+    {
+        using var storage = new TestWalStorage();
+        var wal = new AppendOnlyWal(storage);
+        wal.AppendJson(Payload(1, "tx-a", "prepare", "Prepared"));
+
+        var result = JournalReplay.Replay(storage);
+        var mutableView = Assert.IsAssignableFrom<IDictionary<string, TransactionState>>(result.FinalStates);
+
+        Assert.Throws<NotSupportedException>(() =>
+            mutableView.Add("tx-b", TransactionState.Prepared));
+        Assert.Single(result.FinalStates);
+    }
+
+    [Fact]
     public void JournalReplay_ReopenAndReplay_RestoresDeterministicSnapshotAndDuplicateCount()
     {
         var path = Path.Combine(Path.GetTempPath(), $"rokhud-replay-{Guid.NewGuid():N}.wal");
