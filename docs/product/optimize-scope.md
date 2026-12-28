@@ -63,10 +63,10 @@ Every profile must show a before/after preview, supported-build check, required 
 The Optimize section should contain searchable categories with direct links to native `ms-settings:` pages. These are navigation shortcuts, not duplicated settings and not a promise that every URI exists on every Windows build or device SKU. The catalog is based on [Microsoft's documented Settings URI reference](https://learn.microsoft.com/en-us/windows/apps/develop/launch/launch-settings); conditional and deprecated entries must be labelled rather than presented as universally available.
 
 Initial groups:
-- **System:** Sound, Notifications, Focus, Power, Storage, Nearby sharing, Multitasking, Activation, About.
+- **System:** Sound, Notifications, Focus, Power, Storage, Shared experiences, Multitasking, Activation, About.
 - **Apps:** Installed apps, Default apps, Startup, Optional features.
 - **Accounts and sign-in:** Sign-in options, Other users, Access work or school.
-- **Network:** Status, Wi-Fi, Ethernet, VPN, Proxy, Data usage.
+- **Network:** Status, Advanced settings, Wi-Fi, Ethernet, VPN, Proxy.
 - **Gaming:** Game Mode, Game DVR, Game Bar.
 - **Privacy and permissions:** Location, Camera, Microphone, Diagnostics. For Windows 11 per-app background permissions, open Installed apps and then the app's Advanced options.
 - **Windows maintenance:** Windows Update, Delivery Optimization, Recovery, Troubleshooting.
