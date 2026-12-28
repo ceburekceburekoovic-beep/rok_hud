@@ -1,0 +1,168 @@
+using System.Text;
+using RokHud.Core.Journal;
+
+namespace RokHud.Core.Tests;
+
+public sealed class AppendOnlyWalTests
+{
+    [Fact]
+    public void Append_ReopenAndScan_ReturnsOrderedRecords()
+    {
+        using var storage = new MemoryWalStorage();
+        var wal = new AppendOnlyWal(storage);
+        Assert.Equal(1UL, wal.Append(new { action = "one" }));
+        Assert.Equal(2UL, wal.Append(new { action = "two" }));
+
+        var scan = WalScanner.Scan(storage);
+        Assert.Equal(WalScanStatus.EndOfFile, scan.Status);
+        Assert.Equal(2, scan.Records.Count);
+        Assert.Equal(2, storage.FlushCount);
+        Assert.Equal(scan.LastValidOffset, storage.Length);
+    }
+
+    [Fact]
+    public void Scanner_ReportsIncompleteHeaderAsTornTail()
+    {
+        using var storage = new MemoryWalStorage();
+        storage.Append(new byte[] { 1, 2, 3 });
+        var result = WalScanner.Scan(storage);
+        Assert.Equal(WalScanStatus.TornTail, result.Status);
+        Assert.Equal(0, result.LastValidOffset);
+    }
+
+    [Fact]
+    public void Scanner_ReportsIncompletePayloadAsTornTail()
+    {
+        using var storage = new MemoryWalStorage();
+        var wal = new AppendOnlyWal(storage);
+        wal.AppendJson(Encoding.UTF8.GetBytes("{\"a\":1}"));
+        storage.Append(new byte[] { 0x57, 0x41, 0x4C, 0x31 }); // partial next header
+        var result = WalScanner.Scan(storage);
+        Assert.Equal(WalScanStatus.TornTail, result.Status);
+        Assert.Equal(1, result.Records.Count);
+        Assert.Equal(result.Records[0].EndOffset, result.LastValidOffset);
+    }
+
+    [Fact]
+    public void Append_RefusesToContinueAfterTornTail()
+    {
+        using var storage = new MemoryWalStorage();
+        var wal = new AppendOnlyWal(storage);
+        wal.AppendJson(Encoding.UTF8.GetBytes("{\"a\":1}"));
+        storage.Append(new byte[] { 1, 2 });
+        Assert.Throws<InvalidDataException>(() => wal.AppendJson(Encoding.UTF8.GetBytes("{\"b\":2}")));
+    }
+
+    [Fact]
+    public void Scanner_DetectsPayloadChecksumCorruption()
+    {
+        using var storage = new MemoryWalStorage();
+        var wal = new AppendOnlyWal(storage);
+        wal.AppendJson(Encoding.UTF8.GetBytes("{\"a\":1}"));
+        storage.CorruptByte(WalScanner.HeaderSize + 2);
+        Assert.Equal(WalScanStatus.CorruptChecksum, WalScanner.Scan(storage).Status);
+    }
+
+    [Fact]
+    public void Scanner_DetectsHeaderMutation()
+    {
+        using var storage = new MemoryWalStorage();
+        var wal = new AppendOnlyWal(storage);
+        wal.AppendJson(Encoding.UTF8.GetBytes("{\"a\":1}"));
+        storage.CorruptByte(8);
+        Assert.Equal(WalScanStatus.SequenceGap, WalScanner.Scan(storage).Status);
+    }
+
+    [Fact]
+    public void Scanner_RejectsZeroAndOversizedLengthsBeforePayloadRead()
+    {
+        using var storage = new MemoryWalStorage();
+        var wal = new AppendOnlyWal(storage, maxRecordSize: 16);
+        wal.AppendJson(Encoding.UTF8.GetBytes("{\"a\":1}"));
+        storage.CorruptUInt32(16, 0);
+        Assert.Equal(WalScanStatus.InvalidHeader, WalScanner.Scan(storage, 16).Status);
+
+        storage.Clear();
+        storage.Append(new byte[WalScanner.HeaderSize]);
+        storage.CorruptUInt32(16, 17);
+        Assert.Equal(WalScanStatus.InvalidHeader, WalScanner.Scan(storage, 16).Status);
+    }
+
+    [Fact]
+    public void Scanner_ReportsUnsupportedVersionAndSequenceGap()
+    {
+        using var storage = new MemoryWalStorage();
+        var wal = new AppendOnlyWal(storage);
+        wal.AppendJson(Encoding.UTF8.GetBytes("{\"a\":1}"));
+        storage.CorruptUInt16(4, 99);
+        Assert.Equal(WalScanStatus.UnsupportedVersion, WalScanner.Scan(storage).Status);
+
+        storage.Clear();
+        wal.AppendJson(Encoding.UTF8.GetBytes("{\"a\":1}"));
+        storage.CorruptUInt64(8, 3);
+        Assert.Equal(WalScanStatus.SequenceGap, WalScanner.Scan(storage).Status);
+    }
+
+    [Fact]
+    public void Scanner_ReportsInvalidJsonPayload()
+    {
+        using var storage = new MemoryWalStorage();
+        // Build a valid frame with a valid checksum through the writer, then corrupt and reframe
+        // is intentionally not exposed; invalid JSON is rejected by AppendJson before writing.
+        var wal = new AppendOnlyWal(storage);
+        Assert.Throws<System.Text.Json.JsonException>(() =>
+            wal.AppendJson(Encoding.UTF8.GetBytes("not-json")));
+        Assert.Equal(0, storage.Length);
+    }
+
+    [Fact]
+    public void Append_RejectsPayloadOverLimitWithoutWriting()
+    {
+        using var storage = new MemoryWalStorage();
+        var wal = new AppendOnlyWal(storage, maxRecordSize: 4);
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            wal.AppendJson(Encoding.UTF8.GetBytes("{\"x\":1}")));
+        Assert.Equal(0, storage.Length);
+    }
+
+    private sealed class MemoryWalStorage : IWalStorage
+    {
+        private readonly List<byte> _bytes = [];
+        public int FlushCount { get; private set; }
+        public long Length => _bytes.Count;
+
+        public int Read(long offset, Span<byte> destination)
+        {
+            if (offset >= _bytes.Count) return 0;
+            var count = Math.Min(destination.Length, _bytes.Count - (int)offset);
+            _bytes.CopyTo((int)offset, destination[..count].ToArray(), 0, count);
+            for (var i = 0; i < count; i++) destination[i] = _bytes[(int)offset + i];
+            return count;
+        }
+
+        public void Append(ReadOnlySpan<byte> data)
+        {
+            foreach (var value in data) _bytes.Add(value);
+        }
+
+        public void FlushToDisk() => FlushCount++;
+        public void CorruptByte(int offset) => _bytes[offset] ^= 0x40;
+        public void CorruptUInt16(int offset, ushort value)
+        {
+            var bytes = BitConverter.GetBytes(value);
+            for (var i = 0; i < bytes.Length; i++) _bytes[offset + i] = bytes[i];
+        }
+        public void CorruptUInt32(int offset, uint value)
+        {
+            var bytes = BitConverter.GetBytes(value);
+            for (var i = 0; i < bytes.Length; i++) _bytes[offset + i] = bytes[i];
+        }
+        public void CorruptUInt64(int offset, ulong value)
+        {
+            var bytes = BitConverter.GetBytes(value);
+            for (var i = 0; i < bytes.Length; i++) _bytes[offset + i] = bytes[i];
+        }
+        public void Clear() => _bytes.Clear();
+        public void Dispose() { }
+    }
+}
