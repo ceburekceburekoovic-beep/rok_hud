@@ -259,6 +259,57 @@ public sealed class JournalReplayTests
         Assert.Throws<InvalidOperationException>(() => JournalReplay.Replay(storage));
     }
 
+
+    [Fact]
+    public void JournalEventCodec_RejectsNestedDuplicatePropertiesInsideArray()
+    {
+        var nestedDuplicate = Encoding.UTF8.GetBytes(
+            """{"event_type":"TransactionStateChanged","tx_id":"tx-a","sequence":1,"idempotency_key":"k","target_state":"Prepared","ignored":[{"value":1,"value":2}]}""");
+
+        Assert.Throws<InvalidDataException>(() =>
+            JournalEventCodec.DecodeAndValidate(nestedDuplicate, 1));
+    }
+
+    [Theory]
+    [InlineData("tx_id")]
+    [InlineData("idempotency_key")]
+    public void JournalEventCodec_RejectsEmptyRequiredIdentifiers(string field)
+    {
+        var txId = field == "tx_id" ? "" : "tx-a";
+        var idempotencyKey = field == "idempotency_key" ? "" : "k";
+        var payload = Encoding.UTF8.GetBytes(
+            $"""{"event_type":"TransactionStateChanged","tx_id":"{{txId}}","sequence":1,"idempotency_key":"{{idempotencyKey}}","target_state":"Prepared"}""");
+
+        Assert.Throws<InvalidDataException>(() =>
+            JournalEventCodec.DecodeAndValidate(payload, 1));
+    }
+
+    [Fact]
+    public void JournalEventCodec_RejectsNonStringTargetState()
+    {
+        var payload = Encoding.UTF8.GetBytes(
+            """{"event_type":"TransactionStateChanged","tx_id":"tx-a","sequence":1,"idempotency_key":"k","target_state":1}""");
+
+        Assert.Throws<InvalidDataException>(() =>
+            JournalEventCodec.DecodeAndValidate(payload, 1));
+    }
+
+    [Fact]
+    public void JournalReplay_AttachesWalSequenceWithoutWrappingOriginalException()
+    {
+        using var storage = new TestWalStorage();
+        var wal = new AppendOnlyWal(storage);
+        wal.AppendJson(Payload(1, "tx-a", "prepare", "Prepared"));
+        wal.AppendJson(Payload(2, "tx-a", "abort", "Aborted"));
+        wal.AppendJson(Payload(3, "tx-a", "invalid-commit", "Committed"));
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            JournalReplay.Replay(storage));
+
+        Assert.Contains("Invalid transition", exception.Message);
+        Assert.Equal(3UL, exception.Data["WalSequence"]);
+    }
+
     private static TransactionEvent Event(
         string txId,
         ulong sequence,
