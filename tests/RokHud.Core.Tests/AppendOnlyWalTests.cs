@@ -14,9 +14,11 @@ public sealed class AppendOnlyWalTests
         Assert.Equal(1UL, wal.Append(new { action = "one" }));
         Assert.Equal(2UL, wal.Append(new { action = "two" }));
 
-        var scan = WalScanner.Scan(storage);
+        var seen = new List<WalRecord>();
+        var scan = WalScanner.Scan(storage, onRecord: seen.Add);
         Assert.Equal(WalScanStatus.EndOfFile, scan.Status);
-        Assert.Equal(2, scan.Records.Count);
+        Assert.Equal(2, scan.RecordCount);
+        Assert.Equal(new ulong[] { 1, 2 }, seen.Select(record => record.Sequence));
         Assert.Equal(2, storage.FlushCount);
         Assert.Equal(scan.LastValidOffset, storage.Length);
     }
@@ -37,11 +39,12 @@ public sealed class AppendOnlyWalTests
         using var storage = new MemoryWalStorage();
         var wal = new AppendOnlyWal(storage);
         wal.AppendJson(Encoding.UTF8.GetBytes("{\"a\":1}"));
+        var validLength = storage.Length;
         storage.Append(new byte[] { 0x57, 0x41, 0x4C, 0x31 }); // partial next header
         var result = WalScanner.Scan(storage);
         Assert.Equal(WalScanStatus.TornTail, result.Status);
-        Assert.Single(result.Records);
-        Assert.Equal(result.Records[0].EndOffset, result.LastValidOffset);
+        Assert.Equal(1, result.RecordCount);
+        Assert.Equal(validLength, result.LastValidOffset);
     }
 
     [Fact]
@@ -54,7 +57,7 @@ public sealed class AppendOnlyWalTests
 
         var result = WalScanner.Scan(storage);
         Assert.Equal(WalScanStatus.TornTail, result.Status);
-        Assert.Empty(result.Records);
+        Assert.Equal(0, result.RecordCount);
         Assert.Equal(0, result.LastValidOffset);
     }
 
