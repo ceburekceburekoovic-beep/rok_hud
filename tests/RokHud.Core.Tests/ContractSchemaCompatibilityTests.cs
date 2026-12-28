@@ -19,7 +19,12 @@ public sealed class ContractSchemaCompatibilityTests
     public void AllWireDtos_ValidateAgainstTheirActualDraft202012Schemas()
     {
         AssertValid("provider-request.schema.json", ProviderRequestJson());
-        AssertValid("journal-step.schema.json", JournalStepJson());
+        var journalStepJson = JournalStepJson();
+        using (var journalDocument = JsonDocument.Parse(journalStepJson))
+        {
+            Assert.False(journalDocument.RootElement.TryGetProperty("created_at_utc", out _));
+        }
+        AssertValid("journal-step.schema.json", journalStepJson);
         AssertValid("install-fingerprint.schema.json", InstallFingerprintJson());
         AssertValid("offline-profile-target.schema.json", OfflineProfileTargetJson());
     }
