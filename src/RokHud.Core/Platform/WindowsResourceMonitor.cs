@@ -20,7 +20,7 @@ public sealed class WindowsResourceMonitor
 
         var memory = ReadMemoryStatus();
         var cpuUsage = ReadCpuUsage();
-        var drives = ReadDrives();
+        var (drives, driveInventoryAvailable) = ReadDrives();
         var (networkAdapters, networkAvailable) = ReadNetworkAdapters();
 
         return new SystemResourceSnapshot(
@@ -29,6 +29,7 @@ public sealed class WindowsResourceMonitor
             cpuUsage,
             memory.TotalPhysical,
             memory.AvailablePhysical,
+            driveInventoryAvailable,
             drives,
             networkAdapters,
             networkAvailable);
@@ -107,11 +108,25 @@ public sealed class WindowsResourceMonitor
         return status;
     }
 
-    private static IReadOnlyList<DriveResourceInfo> ReadDrives()
+    private static (IReadOnlyList<DriveResourceInfo> Drives, bool Available) ReadDrives()
     {
+        DriveInfo[] systemDrives;
+        try
+        {
+            systemDrives = DriveInfo.GetDrives();
+        }
+        catch (IOException)
+        {
+            return (Array.Empty<DriveResourceInfo>(), false);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return (Array.Empty<DriveResourceInfo>(), false);
+        }
+
         var drives = new List<DriveResourceInfo>();
 
-        foreach (var drive in DriveInfo.GetDrives())
+        foreach (var drive in systemDrives)
         {
             try
             {
@@ -139,7 +154,7 @@ public sealed class WindowsResourceMonitor
             }
         }
 
-        return Array.AsReadOnly(drives.ToArray());
+        return (Array.AsReadOnly(drives.ToArray()), true);
     }
 
     private static (IReadOnlyList<NetworkAdapterResourceInfo> Adapters, bool Available)
