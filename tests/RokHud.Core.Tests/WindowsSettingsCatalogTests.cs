@@ -45,6 +45,12 @@ public sealed class WindowsSettingsCatalogTests
         Assert.NotNull(startup);
         Assert.Equal("ms-settings:startupapps", startup.Uri);
         Assert.Equal("ms-settings:gaming-gamedvr", WindowsSettingsCatalog.FindById("gaming-recording")?.Uri);
+        Assert.Equal("ms-settings:gaming-gamebar", WindowsSettingsCatalog.FindById("gaming-gamebar")?.Uri);
+        Assert.Equal("ms-settings:crossdevice", WindowsSettingsCatalog.FindById("system-shared-experiences")?.Uri);
+        Assert.Equal("ms-settings:activation", WindowsSettingsCatalog.FindById("system-activation")?.Uri);
+        Assert.Equal("ms-settings:multitasking", WindowsSettingsCatalog.FindById("system-multitasking")?.Uri);
+        Assert.Equal("ms-settings:privacy-feedback", WindowsSettingsCatalog.FindById("privacy-diagnostics")?.Uri);
+        Assert.Equal("ms-settings:network-advancedsettings", WindowsSettingsCatalog.FindById("network-advanced")?.Uri);
         Assert.Equal("ms-settings:appsfeatures", WindowsSettingsCatalog.FindById("privacy-background-apps")?.Uri);
         Assert.Null(WindowsSettingsCatalog.FindById("ms-settings:evil"));
     }
