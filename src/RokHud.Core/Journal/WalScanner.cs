@@ -38,7 +38,7 @@ public static class WalScanner
                 return Result(WalScanStatus.TornTail, recordCount, expectedSequence - 1, offset, "EOF inside record header.");
 
             if (!ReadExactly(storage, offset, header))
-                return Result(WalScanStatus.TornTail, records, offset, "EOF while reading record header.");
+                return Result(WalScanStatus.TornTail, recordCount, expectedSequence - 1, offset, "EOF while reading record header.");
 
             var magic = BinaryPrimitives.ReadUInt32LittleEndian(header[..4]);
             var version = BinaryPrimitives.ReadUInt16LittleEndian(header.Slice(4, 2));
@@ -60,11 +60,11 @@ public static class WalScanner
 
             var recordEnd = checked(offset + HeaderSize + payloadLength);
             if (recordEnd > fileLength)
-                return Result(WalScanStatus.TornTail, records, offset, "EOF inside record payload.");
+                return Result(WalScanStatus.TornTail, recordCount, expectedSequence - 1, offset, "EOF inside record payload.");
 
             var payload = new byte[(int)payloadLength];
             if (!ReadExactly(storage, offset + HeaderSize, payload))
-                return Result(WalScanStatus.TornTail, records, offset, "EOF while reading record payload.");
+                return Result(WalScanStatus.TornTail, recordCount, expectedSequence - 1, offset, "EOF while reading record payload.");
 
             var actualChecksum = Crc32C.Compute(header[..20], payload);
             if (actualChecksum != expectedChecksum)
@@ -79,7 +79,7 @@ public static class WalScanner
             }
             catch (Exception ex) when (ex is DecoderFallbackException or JsonException)
             {
-                return Result(WalScanStatus.CorruptPayload, records, offset, "Payload is not valid UTF-8 JSON.");
+                return Result(WalScanStatus.CorruptPayload, recordCount, expectedSequence - 1, offset, "Payload is not valid UTF-8 JSON.");
             }
 
             onRecord?.Invoke(new WalRecord(sequence, payload, offset, recordEnd));
