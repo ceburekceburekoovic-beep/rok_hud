@@ -310,7 +310,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var visibleCount = _processView.Cast<object>().Count();
+        var visibleCount = _processes.Count(row => FilterProcess(row));
         var updated = _lastSnapshotAt == default ? "ожидание первого снимка" : $"обновлено {_lastSnapshotAt:HH:mm:ss}";
         ProcessStatus.Text = $"Показано: {visibleCount} из {_processes.Count}  •  {updated}";
     }
