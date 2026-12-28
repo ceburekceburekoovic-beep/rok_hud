@@ -23,6 +23,12 @@ The first Core telemetry slice is implemented by `WindowsResourceMonitor`:
 - Network byte counters are cumulative per-adapter OS counters, not transfer rates. Unavailable counters are marked unavailable; loopback is excluded.
 - The monitor is read-only, requires no elevation, and does not enumerate process contents or change Windows settings.
 
+API references:
+- [GetSystemTimes](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getsystemtimes)
+- [MEMORYSTATUSEX](https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/ns-sysinfoapi-memorystatusex) and [GlobalMemoryStatusEx](https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-globalmemorystatusex)
+- [.NET Environment.ProcessorCount](https://learn.microsoft.com/en-us/dotnet/api/system.environment.processorcount)
+- [.NET NetworkInterface.GetIPStatistics](https://learn.microsoft.com/en-us/dotnet/api/system.net.networkinformation.networkinterface.getipstatistics)
+
 ## Optimize workspace
 
 ### 1. Overview
