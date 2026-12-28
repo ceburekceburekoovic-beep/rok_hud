@@ -135,6 +135,19 @@ public sealed class JournalReplayTests
         Assert.Equal(ulong.MaxValue, machine.ExpectedSequence);
     }
 
+
+    [Fact]
+    public void TransactionStateMachine_RejectsUndefinedEnumValueAtomically()
+    {
+        var machine = new TransactionStateMachine();
+
+        Assert.Throws<InvalidOperationException>(() =>
+            machine.Apply(Event("tx-a", 1, "key", (TransactionState)999)));
+
+        Assert.Empty(machine.States);
+        Assert.Equal(1UL, machine.ExpectedSequence);
+    }
+
     [Fact]
     public void TransactionStateMachine_StatesCannotMutateInternalDictionary()
     {
@@ -271,12 +284,16 @@ public sealed class JournalReplayTests
     }
 
     [Theory]
-    [InlineData("tx_id")]
-    [InlineData("idempotency_key")]
-    public void JournalEventCodec_RejectsEmptyRequiredIdentifiers(string field)
+    [InlineData("tx_id", "")]
+    [InlineData("tx_id", "   ")]
+    [InlineData("idempotency_key", "")]
+    [InlineData("idempotency_key", "  ")]
+    public void JournalEventCodec_RejectsEmptyOrWhitespaceRequiredIdentifiers(
+        string field,
+        string invalidValue)
     {
-        var txId = field == "tx_id" ? "" : "tx-a";
-        var idempotencyKey = field == "idempotency_key" ? "" : "k";
+        var txId = field == "tx_id" ? invalidValue : "tx-a";
+        var idempotencyKey = field == "idempotency_key" ? invalidValue : "k";
         var payload = Encoding.UTF8.GetBytes(
             $$"""{"event_type":"TransactionStateChanged","tx_id":"{{txId}}","sequence":1,"idempotency_key":"{{idempotencyKey}}","target_state":"Prepared"}""");
 
@@ -284,11 +301,16 @@ public sealed class JournalReplayTests
             JournalEventCodec.DecodeAndValidate(payload, 1));
     }
 
-    [Fact]
-    public void JournalEventCodec_RejectsNonStringTargetState()
+    [Theory]
+    [InlineData("1")]
+    [InlineData("true")]
+    [InlineData("{}")]
+    [InlineData("[]")]
+    [InlineData("null")]
+    public void JournalEventCodec_RejectsNonStringTargetState(string jsonValue)
     {
         var payload = Encoding.UTF8.GetBytes(
-            """{"event_type":"TransactionStateChanged","tx_id":"tx-a","sequence":1,"idempotency_key":"k","target_state":1}""");
+            $"""{"event_type":"TransactionStateChanged","tx_id":"tx-a","sequence":1,"idempotency_key":"k","target_state":{{jsonValue}}}""");
 
         Assert.Throws<InvalidDataException>(() =>
             JournalEventCodec.DecodeAndValidate(payload, 1));
