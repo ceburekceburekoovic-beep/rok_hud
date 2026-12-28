@@ -278,7 +278,7 @@ public sealed class JournalReplayTests
         var txId = field == "tx_id" ? "" : "tx-a";
         var idempotencyKey = field == "idempotency_key" ? "" : "k";
         var payload = Encoding.UTF8.GetBytes(
-            $"""{"event_type":"TransactionStateChanged","tx_id":"{{txId}}","sequence":1,"idempotency_key":"{{idempotencyKey}}","target_state":"Prepared"}""");
+            $$"""{"event_type":"TransactionStateChanged","tx_id":"{{txId}}","sequence":1,"idempotency_key":"{{idempotencyKey}}","target_state":"Prepared"}""");
 
         Assert.Throws<InvalidDataException>(() =>
             JournalEventCodec.DecodeAndValidate(payload, 1));
