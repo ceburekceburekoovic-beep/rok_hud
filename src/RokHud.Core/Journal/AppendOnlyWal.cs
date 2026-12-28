@@ -58,7 +58,7 @@ public sealed class AppendOnlyWal
                 throw new InvalidDataException(
                     $"Cannot append to WAL with status {scan.Status}; explicit repair is required. {scan.Error}");
 
-            var sequence = checked((ulong)scan.Records.Count + 1);
+            var sequence = checked(scan.LastSequence + 1);
             var header = new byte[WalScanner.HeaderSize];
             BinaryPrimitives.WriteUInt32LittleEndian(header.AsSpan(0, 4), WalScanner.Magic);
             BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(4, 2), WalScanner.CurrentVersion);
