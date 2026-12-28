@@ -18,7 +18,8 @@ public static class WindowsPlatformDetector
 
         var version = new OsVersionInfoEx
         {
-            Size = (uint)Marshal.SizeOf<OsVersionInfoEx>()
+            Size = (uint)Marshal.SizeOf<OsVersionInfoEx>(),
+            ServicePackVersion = string.Empty
         };
 
         var status = RtlGetVersion(ref version);
@@ -64,7 +65,7 @@ public static class WindowsPlatformDetector
         public uint PlatformId;
 
         [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
-        public string ServicePackVersion = string.Empty;
+        public string ServicePackVersion;
 
         public ushort ServicePackMajor;
         public ushort ServicePackMinor;
