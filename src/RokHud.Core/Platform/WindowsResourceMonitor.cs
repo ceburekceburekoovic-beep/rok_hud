@@ -148,11 +148,14 @@ public sealed class WindowsResourceMonitor
         try
         {
             var adapters = new List<NetworkAdapterResourceInfo>();
+            var candidateAdapters = 0;
 
             foreach (var adapter in NetworkInterface.GetAllNetworkInterfaces())
             {
                 if (adapter.NetworkInterfaceType == NetworkInterfaceType.Loopback)
                     continue;
+
+                candidateAdapters++;
 
                 try
                 {
@@ -175,7 +178,8 @@ public sealed class WindowsResourceMonitor
                 }
             }
 
-            return (Array.AsReadOnly(adapters.ToArray()), true);
+            var statisticsAvailable = candidateAdapters == 0 || adapters.Count > 0;
+            return (Array.AsReadOnly(adapters.ToArray()), statisticsAvailable);
         }
         catch (NetworkInformationException)
         {
