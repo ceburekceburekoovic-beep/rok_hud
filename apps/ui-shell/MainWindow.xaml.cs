@@ -8,6 +8,8 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using RokHud.Core.ProcessIntelligence;
 using RokHud.Windows.Power;
+using RokHud.Windows.Appearance;
+using Microsoft.Win32;
 
 namespace RokHud.UI;
 
@@ -15,6 +17,7 @@ public partial class MainWindow : Window
 {
     private readonly IProcessSnapshotProvider _snapshotProvider;
     private readonly PowerPlanProvider _powerPlanProvider = new();
+    private readonly WallpaperProvider _wallpaperProvider = new();
     private readonly ObservableCollection<ProcessRow> _processes = [];
     private ICollectionView _processView = null!;
     private readonly DispatcherTimer _refreshTimer;
@@ -35,6 +38,7 @@ public partial class MainWindow : Window
         _snapshotProvider = snapshotProvider;
         InitializeComponent();
         UpdateOverviewSystemInfo();
+        UpdateCurrentWallpaper();
 
         _processView = CollectionViewSource.GetDefaultView(_processes);
         _processView.SortDescriptions.Add(new SortDescription(nameof(ProcessRow.MemoryMb), ListSortDirection.Descending));
@@ -70,6 +74,64 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
             SystemDriveText.Text = "Недоступен";
+        }
+    }
+    private void UpdateCurrentWallpaper()
+    {
+        try
+        {
+            var currentPath = _wallpaperProvider.GetCurrentWallpaper();
+            CurrentWallpaperText.Text = string.IsNullOrWhiteSpace(currentPath)
+                ? "Не задано"
+                : Path.GetFileName(currentPath);
+            CurrentWallpaperText.ToolTip = currentPath ?? "Не задано";
+        }
+        catch (Exception ex)
+        {
+            CurrentWallpaperText.Text = "Не удалось прочитать текущие обои";
+            CurrentWallpaperText.ToolTip = ex.Message;
+        }
+    }
+
+    private void ChooseWallpaperButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Выбери изображение для рабочего стола",
+            Filter = "Изображения|*.jpg;*.jpeg;*.png;*.bmp;*.tif;*.tiff",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        var confirmation = MessageBox.Show(
+            $"Установить выбранное изображение как обои рабочего стола?\n\n{Path.GetFileName(dialog.FileName)}",
+            "Подтверждение изменения",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+
+        if (confirmation != MessageBoxResult.Yes)
+            return;
+
+        ChooseWallpaperButton.IsEnabled = false;
+        try
+        {
+            _wallpaperProvider.SetWallpaper(dialog.FileName);
+            UpdateCurrentWallpaper();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"Не удалось изменить обои: {ex.Message}",
+                "Ошибка",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+        finally
+        {
+            ChooseWallpaperButton.IsEnabled = true;
         }
     }
     private async Task RefreshPowerPlansAsync()
