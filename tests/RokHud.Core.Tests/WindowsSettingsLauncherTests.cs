@@ -16,7 +16,7 @@ public sealed class WindowsSettingsLauncherTests
         Assert.Equal(expectedUri, startInfo.FileName);
         Assert.True(startInfo.UseShellExecute);
         Assert.Empty(startInfo.Arguments);
-        Assert.Null(startInfo.WorkingDirectory);
+        Assert.True(string.IsNullOrEmpty(startInfo.WorkingDirectory));
     }
 
     [Fact]
