@@ -27,6 +27,8 @@ public sealed class WindowsSettingsCatalogTests
 
         Assert.NotNull(startup);
         Assert.Equal("ms-settings:startupapps", startup.Uri);
+        Assert.Equal("ms-settings:gaming-gamedvr", WindowsSettingsCatalog.FindById("gaming-recording")?.Uri);
+        Assert.Equal("ms-settings:appsfeatures", WindowsSettingsCatalog.FindById("privacy-background-apps")?.Uri);
         Assert.Null(WindowsSettingsCatalog.FindById("ms-settings:evil"));
     }
 
@@ -36,6 +38,12 @@ public sealed class WindowsSettingsCatalogTests
         Assert.DoesNotContain(WindowsSettingsCatalog.All, link =>
             link.Id.Contains("wallpaper", StringComparison.OrdinalIgnoreCase) ||
             link.Id.Contains("theme", StringComparison.OrdinalIgnoreCase) ||
-            link.Id.Contains("cursor", StringComparison.OrdinalIgnoreCase));
+            link.Id.Contains("cursor", StringComparison.OrdinalIgnoreCase) ||
+            link.Id.Contains("display", StringComparison.OrdinalIgnoreCase) ||
+            link.Id.Contains("visual-effect", StringComparison.OrdinalIgnoreCase));
+
+        Assert.DoesNotContain(WindowsSettingsCatalog.All, link =>
+            link.Uri == "ms-settings:privacy-backgroundapps" ||
+            link.Uri == "ms-settings:gaming-captures");
     }
 }
