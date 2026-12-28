@@ -62,7 +62,7 @@ public static class WindowsSettingsCatalog
         new("privacy-camera", "Камера", "Разрешения доступа к камере.", WindowsSettingsCategory.Privacy, "ms-settings:privacy-webcam"),
         new("privacy-microphone", "Микрофон", "Разрешения доступа к микрофону.", WindowsSettingsCategory.Privacy, "ms-settings:privacy-microphone"),
         new("privacy-diagnostics", "Диагностика и отзывы", "Параметры диагностических данных и отзывов.", WindowsSettingsCategory.Privacy, "ms-settings:privacy-feedback"),
-        new("privacy-background-apps", "Фоновые разрешения приложений", "В Windows 11 откройте установленное приложение и перейдите в дополнительные параметры; доступность зависит от приложения.", WindowsSettingsCategory.Apps, "ms-settings:appsfeatures"),
+        new("apps-background-permissions", "Фоновые разрешения приложений", "В Windows 11 откройте установленное приложение и перейдите в дополнительные параметры; доступность зависит от приложения.", WindowsSettingsCategory.Apps, "ms-settings:appsfeatures"),
 
         new("maintenance-update", "Центр обновления Windows", "Обновления и история установки.", WindowsSettingsCategory.Maintenance, "ms-settings:windowsupdate"),
         new("maintenance-delivery", "Оптимизация доставки", "Параметры доставки обновлений.", WindowsSettingsCategory.Maintenance, "ms-settings:delivery-optimization"),
