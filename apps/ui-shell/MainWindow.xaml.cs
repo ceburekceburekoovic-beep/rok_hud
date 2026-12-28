@@ -41,7 +41,7 @@ public partial class MainWindow : Window
         UpdateCurrentWallpaper();
 
         _processView = CollectionViewSource.GetDefaultView(_processes);
-        _processView.SortDescriptions.Add(new SortDescription(nameof(ProcessRow.MemoryMb), ListSortDirection.Descending));
+        _processView.SortDescriptions.Add(new SortDescription(nameof(ProcessRow.MemoryMiB), ListSortDirection.Descending));
         _processView.Filter = FilterProcess;
         ProcessGrid.ItemsSource = _processView;
 
@@ -66,8 +66,8 @@ public partial class MainWindow : Window
                 var systemDrive = new DriveInfo(systemRoot);
                 if (systemDrive.IsReady)
                 {
-                    var freeGb = systemDrive.AvailableFreeSpace / 1024d / 1024d / 1024d;
-                    SystemDriveText.Text = $"{freeGb:F1} GB свободно";
+                    var freeGiB = systemDrive.AvailableFreeSpace / 1024d / 1024d / 1024d;
+                    SystemDriveText.Text = $"{freeGiB:F1} GiB свободно";
                 }
             }
         }

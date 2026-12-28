@@ -6,5 +6,5 @@ public sealed record ProcessSnapshotEntry(
     long WorkingSetBytes,
     double? CpuPercent = null)
 {
-    public double MemoryMb => WorkingSetBytes / 1024d / 1024d;
+    public double MemoryMiB => WorkingSetBytes / 1024d / 1024d;
 }

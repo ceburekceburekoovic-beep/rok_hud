@@ -7,7 +7,7 @@ namespace RokHud.UI;
 public sealed class ProcessRow : INotifyPropertyChanged
 {
     private string _name;
-    private double _memoryMb;
+    private double _memoryMiB;
     private double? _cpuPercent;
 
     public ProcessRow(ProcessSnapshotEntry entry)
@@ -15,7 +15,7 @@ public sealed class ProcessRow : INotifyPropertyChanged
         ArgumentNullException.ThrowIfNull(entry);
         Id = entry.Id;
         _name = entry.Name;
-        _memoryMb = entry.MemoryMb;
+        _memoryMiB = entry.MemoryMiB;
         _cpuPercent = entry.CpuPercent;
     }
 
@@ -34,15 +34,15 @@ public sealed class ProcessRow : INotifyPropertyChanged
         }
     }
 
-    public double MemoryMb
+    public double MemoryMiB
     {
-        get => _memoryMb;
+        get => _memoryMiB;
         private set
         {
-            if (Math.Abs(_memoryMb - value) < 0.05)
+            if (Math.Abs(_memoryMiB - value) < 0.05)
                 return;
 
-            _memoryMb = value;
+            _memoryMiB = value;
             OnPropertyChanged();
         }
     }
@@ -79,7 +79,7 @@ public sealed class ProcessRow : INotifyPropertyChanged
         }
 
         Name = entry.Name;
-        MemoryMb = entry.MemoryMb;
+        MemoryMiB = entry.MemoryMiB;
         CpuPercent = entry.CpuPercent;
     }
 
