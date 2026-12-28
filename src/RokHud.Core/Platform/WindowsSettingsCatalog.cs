@@ -34,6 +34,9 @@ public static class WindowsSettingsCatalog
         new("system-power", "Питание", "Параметры питания и режима энергопотребления.", WindowsSettingsCategory.System, "ms-settings:powersleep"),
         new("system-storage", "Память", "Диски, свободное место и временные файлы.", WindowsSettingsCategory.System, "ms-settings:storagesense"),
         new("system-about", "О системе", "Сведения об устройстве и Windows.", WindowsSettingsCategory.System, "ms-settings:about"),
+        new("system-multitasking", "Многозадачность", "Поведение окон и рабочих столов.", WindowsSettingsCategory.System, "ms-settings:multitasking"),
+        new("system-shared-experiences", "Общие возможности", "Обмен возможностями между устройствами.", WindowsSettingsCategory.System, "ms-settings:crossdevice"),
+        new("system-activation", "Активация", "Состояние активации Windows.", WindowsSettingsCategory.System, "ms-settings:activation"),
 
         new("apps-installed", "Установленные приложения", "Просмотр и удаление приложений.", WindowsSettingsCategory.Apps, "ms-settings:appsfeatures"),
         new("apps-defaults", "Приложения по умолчанию", "Назначение приложений для типов файлов и ссылок.", WindowsSettingsCategory.Apps, "ms-settings:defaultapps"),
@@ -45,17 +48,20 @@ public static class WindowsSettingsCatalog
         new("accounts-workplace", "Работа или учебное заведение", "Подключённые рабочие и учебные учётные записи.", WindowsSettingsCategory.Accounts, "ms-settings:workplace"),
 
         new("network-status", "Состояние сети", "Состояние подключения и диагностика.", WindowsSettingsCategory.Network, "ms-settings:network-status"),
+        new("network-advanced", "Дополнительные параметры сети", "Расширенные параметры сетевых подключений.", WindowsSettingsCategory.Network, "ms-settings:network-advancedsettings"),
         new("network-wifi", "Wi-Fi", "Беспроводные сети и известные подключения.", WindowsSettingsCategory.Network, "ms-settings:network-wifi"),
         new("network-ethernet", "Ethernet", "Проводное сетевое подключение.", WindowsSettingsCategory.Network, "ms-settings:network-ethernet"),
         new("network-vpn", "VPN", "VPN-подключения.", WindowsSettingsCategory.Network, "ms-settings:network-vpn"),
         new("network-proxy", "Прокси", "Параметры прокси-сервера.", WindowsSettingsCategory.Network, "ms-settings:network-proxy"),
 
         new("gaming-mode", "Игровой режим", "Настройки игрового режима Windows.", WindowsSettingsCategory.Gaming, "ms-settings:gaming-gamemode"),
+        new("gaming-gamebar", "Игровая панель", "Настройки Xbox Game Bar.", WindowsSettingsCategory.Gaming, "ms-settings:gaming-gamebar"),
         new("gaming-recording", "Запись игр", "Параметры Game DVR и записи игрового процесса.", WindowsSettingsCategory.Gaming, "ms-settings:gaming-gamedvr"),
 
         new("privacy-location", "Расположение", "Разрешения доступа к местоположению.", WindowsSettingsCategory.Privacy, "ms-settings:privacy-location"),
         new("privacy-camera", "Камера", "Разрешения доступа к камере.", WindowsSettingsCategory.Privacy, "ms-settings:privacy-webcam"),
         new("privacy-microphone", "Микрофон", "Разрешения доступа к микрофону.", WindowsSettingsCategory.Privacy, "ms-settings:privacy-microphone"),
+        new("privacy-diagnostics", "Диагностика и отзывы", "Параметры диагностических данных и отзывов.", WindowsSettingsCategory.Privacy, "ms-settings:privacy-feedback"),
         new("privacy-background-apps", "Фоновые разрешения приложений", "В Windows 11 откройте установленное приложение и перейдите в дополнительные параметры; доступность зависит от приложения.", WindowsSettingsCategory.Apps, "ms-settings:appsfeatures"),
 
         new("maintenance-update", "Центр обновления Windows", "Обновления и история установки.", WindowsSettingsCategory.Maintenance, "ms-settings:windowsupdate"),
