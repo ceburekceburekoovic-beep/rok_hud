@@ -9,7 +9,6 @@ public enum WindowsSettingsCategory
     Gaming,
     Privacy,
     Maintenance,
-    Accessibility
 }
 
 /// <summary>
@@ -28,7 +27,6 @@ public static class WindowsSettingsCatalog
 {
     private static readonly IReadOnlyList<WindowsSettingsLink> Links =
     [
-        new("system-display", "Экран", "Разрешение, масштаб и несколько дисплеев.", WindowsSettingsCategory.System, "ms-settings:display"),
         new("system-sound", "Звук", "Устройства ввода и вывода звука.", WindowsSettingsCategory.System, "ms-settings:sound"),
         new("system-notifications", "Уведомления", "Управление уведомлениями приложений.", WindowsSettingsCategory.System, "ms-settings:notifications"),
         new("system-focus", "Фокусировка", "Режимы концентрации и уведомления.", WindowsSettingsCategory.System, "ms-settings:quiethours"),
@@ -43,6 +41,7 @@ public static class WindowsSettingsCatalog
 
         new("accounts-signin", "Варианты входа", "Параметры входа и блокировки устройства.", WindowsSettingsCategory.Accounts, "ms-settings:signinoptions"),
         new("accounts-other-users", "Другие пользователи", "Учетные записи на этом устройстве.", WindowsSettingsCategory.Accounts, "ms-settings:otherusers"),
+        new("accounts-workplace", "Работа или учебное заведение", "Подключённые рабочие и учебные учётные записи.", WindowsSettingsCategory.Accounts, "ms-settings:workplace"),
 
         new("network-status", "Состояние сети", "Состояние подключения и диагностика.", WindowsSettingsCategory.Network, "ms-settings:network-status"),
         new("network-wifi", "Wi-Fi", "Беспроводные сети и известные подключения.", WindowsSettingsCategory.Network, "ms-settings:network-wifi"),
@@ -51,20 +50,18 @@ public static class WindowsSettingsCatalog
         new("network-proxy", "Прокси", "Параметры прокси-сервера.", WindowsSettingsCategory.Network, "ms-settings:network-proxy"),
 
         new("gaming-mode", "Игровой режим", "Настройки игрового режима Windows.", WindowsSettingsCategory.Gaming, "ms-settings:gaming-gamemode"),
-        new("gaming-captures", "Запись игр", "Параметры записи и снимков экрана.", WindowsSettingsCategory.Gaming, "ms-settings:gaming-captures"),
+        new("gaming-recording", "Запись игр", "Параметры Game DVR и записи игрового процесса.", WindowsSettingsCategory.Gaming, "ms-settings:gaming-gamedvr"),
 
         new("privacy-location", "Расположение", "Разрешения доступа к местоположению.", WindowsSettingsCategory.Privacy, "ms-settings:privacy-location"),
         new("privacy-camera", "Камера", "Разрешения доступа к камере.", WindowsSettingsCategory.Privacy, "ms-settings:privacy-webcam"),
         new("privacy-microphone", "Микрофон", "Разрешения доступа к микрофону.", WindowsSettingsCategory.Privacy, "ms-settings:privacy-microphone"),
-        new("privacy-background-apps", "Фоновые приложения", "Разрешения фоновой активности, если поддерживаются сборкой.", WindowsSettingsCategory.Privacy, "ms-settings:privacy-backgroundapps"),
+        new("privacy-background-apps", "Фоновые разрешения приложений", "В Windows 11 откройте установленное приложение и перейдите в дополнительные параметры; доступность зависит от приложения.", WindowsSettingsCategory.Apps, "ms-settings:appsfeatures"),
 
         new("maintenance-update", "Центр обновления Windows", "Обновления и история установки.", WindowsSettingsCategory.Maintenance, "ms-settings:windowsupdate"),
         new("maintenance-delivery", "Оптимизация доставки", "Параметры доставки обновлений.", WindowsSettingsCategory.Maintenance, "ms-settings:delivery-optimization"),
         new("maintenance-recovery", "Восстановление", "Средства восстановления Windows.", WindowsSettingsCategory.Maintenance, "ms-settings:recovery"),
         new("maintenance-troubleshoot", "Устранение неполадок", "Средства диагностики Windows.", WindowsSettingsCategory.Maintenance, "ms-settings:troubleshoot"),
-
-        new("accessibility-visual-effects", "Визуальные эффекты", "Анимация и эффекты интерфейса; это системные параметры производительности и доступности.", WindowsSettingsCategory.Accessibility, "ms-settings:easeofaccess-visualeffects"),
-        new("accessibility-display", "Специальные возможности: дисплей", "Параметры отображения и читаемости.", WindowsSettingsCategory.Accessibility, "ms-settings:easeofaccess-display")
+        new("maintenance-security", "Безопасность Windows", "Открыть центр безопасности Windows без изменения его параметров.", WindowsSettingsCategory.Maintenance, "ms-settings:windowsdefender")
     ];
 
     public static IReadOnlyList<WindowsSettingsLink> All => Links;
