@@ -58,6 +58,10 @@ Profiles are presets of individually visible, typed settings—not scripts:
 
 Every profile must show a before/after preview, supported-build check, required privilege, restart requirement, and rollback availability. No profile may silently disable Windows Update, Defender, firewall, security services, drivers, or arbitrary services.
 
+## Settings navigation implementation
+
+`WindowsSettingsLauncher.LaunchById` opens a native Settings page using a stable ID from `WindowsSettingsCatalog`. It resolves the URI internally and uses the Windows shell protocol handler. Callers cannot pass arbitrary URI strings or command lines. Launching a Settings page only opens the UI; it does not change the selected setting and does not request elevation.
+
 ## Curated Windows Settings Hub
 
 The Optimize section should contain searchable categories with direct links to native `ms-settings:` pages. These are navigation shortcuts, not duplicated settings and not a promise that every URI exists on every Windows build or device SKU. The catalog is based on [Microsoft's documented Settings URI reference](https://learn.microsoft.com/en-us/windows/apps/develop/launch/launch-settings); conditional and deprecated entries must be labelled rather than presented as universally available.
