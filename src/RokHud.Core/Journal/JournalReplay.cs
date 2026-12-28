@@ -49,6 +49,9 @@ public static class JournalReplay
                 }
                 catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException or ArgumentException)
                 {
+                    // Preserve the original exception type and stack while attaching the
+                    // physical WAL record that triggered the domain/codec failure.
+                    ex.Data["WalSequence"] = record.Sequence;
                     eventError = ExceptionDispatchInfo.Capture(ex);
                 }
             });
