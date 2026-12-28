@@ -26,7 +26,7 @@ public static class WindowsPlatformDetector
             throw new InvalidOperationException($"RtlGetVersion failed with NTSTATUS 0x{status:X8}.");
 
         var isWorkstation = version.ProductType == VerNtWorkstation;
-        var family = Classify(version.MajorVersion, version.MinorVersion, version.BuildNumber, isWorkstation);
+        var family = Classify((int)version.MajorVersion, (int)version.MinorVersion, (int)version.BuildNumber, isWorkstation);
 
         return new WindowsPlatformInfo(
             version.MajorVersion,
@@ -64,7 +64,7 @@ public static class WindowsPlatformDetector
         public uint PlatformId;
 
         [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
-        public string ServicePackVersion;
+        public string ServicePackVersion = string.Empty;
 
         public ushort ServicePackMajor;
         public ushort ServicePackMinor;
