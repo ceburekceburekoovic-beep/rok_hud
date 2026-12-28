@@ -64,5 +64,8 @@ public sealed class FileWalStorage : IWalStorage
         lock (_gate) _stream.Flush(flushToDisk: true);
     }
 
-    public void Dispose() => _stream.Dispose();
+    public void Dispose()
+    {
+        lock (_gate) _stream.Dispose();
+    }
 }
