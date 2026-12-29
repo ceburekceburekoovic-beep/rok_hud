@@ -85,6 +85,25 @@ public sealed class WindowsResourceMonitorTests
     }
 
     [Fact]
+    public void Capture_ProducesCpuUsageAfterTwoSamples_WhenRunningOnWindows()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        var monitor = new WindowsResourceMonitor();
+
+        var first = monitor.Capture();
+        Assert.Null(first.CpuUsagePercent);
+
+        Thread.Sleep(TimeSpan.FromMilliseconds(300));
+
+        var second = monitor.Capture();
+        Assert.NotNull(second.CpuUsagePercent);
+        Assert.InRange(second.CpuUsagePercent!.Value, 0d, 100d);
+        Assert.True(second.SampledAtUtc > first.SampledAtUtc);
+    }
+
+    [Fact]
     public void Capture_RejectsNonWindowsPlatforms()
     {
         if (OperatingSystem.IsWindows())
