@@ -1,6 +1,6 @@
 # ROK HUD — Preview status
 
-This document describes the first usable Windows UI preview. It is not a claim that the full Optimize/Upgrade product is complete.
+This document describes the current Windows UI preview. It is not a claim that the full Optimize/Upgrade product is complete.
 
 ## Available now
 
@@ -23,6 +23,10 @@ This document describes the first usable Windows UI preview. It is not a claim t
 - Select a scheme and explicitly confirm before activation.
 - Re-read the active scheme after the change to verify the result.
 - Unknown scheme IDs are rejected.
+- Enumerate current-user HKCU Run startup entries.
+- Disable an entry by preserving its original value and registry type in a separate ROK HUD backup key, then removing it from the active Run key.
+- Restore a disabled entry to the original Run key.
+- Machine-wide startup entries, RunOnce, scheduled tasks, and Startup-folder shortcuts are not managed yet.
 
 ### Upgrade
 - Read the current desktop wallpaper.
@@ -33,9 +37,10 @@ This document describes the first usable Windows UI preview. It is not a claim t
 
 ## Not implemented yet
 
-- Startup application management.
+- Startup-folder shortcut management.
+- Machine-wide startup management.
 - Service and scheduled-task optimization.
-- Registry optimization.
+- Registry optimization beyond the isolated user Run-entry backup mechanism.
 - Bulk optimization profiles.
 - Theme packs beyond wallpaper selection.
 - Broker/elevation workflows and privileged providers.
@@ -46,10 +51,10 @@ Do not describe these unfinished areas as working features.
 ## Safety boundaries
 
 - Process Intelligence is read-only.
+- Startup management is limited to the current user's classic Run key. Every change requires selecting one item and confirming it. The original value type and data are preserved for restoration.
 - Power-plan changes are limited to schemes returned by powercfg /list; no arbitrary command text is accepted.
 - Wallpaper changes require a file chosen by the user and a confirmation.
-- The preview does not automatically change system settings during startup.
-- No active power plan or wallpaper was changed during validation.
+- No real startup entry, active power plan, or wallpaper was changed during validation. Startup tests use isolated temporary HKCU registry paths.
 
 ## Build and test
 
