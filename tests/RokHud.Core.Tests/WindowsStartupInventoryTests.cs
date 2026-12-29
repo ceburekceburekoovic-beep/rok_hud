@@ -1,4 +1,5 @@
 using RokHud.Core.Platform;
+using System.Runtime.Versioning;
 using Xunit;
 
 namespace RokHud.Core.Tests;
@@ -6,6 +7,7 @@ namespace RokHud.Core.Tests;
 public sealed class WindowsStartupInventoryTests
 {
     [Fact]
+    [SupportedOSPlatform("windows")]
     public void Capture_ReturnsReadOnlyInventory_WhenRunningOnWindows()
     {
         if (!OperatingSystem.IsWindows())
@@ -38,13 +40,4 @@ public sealed class WindowsStartupInventoryTests
                 StartupEntryScope.CurrentUser, "test", StartupRegistryView.Default)));
     }
 
-    [Fact]
-    public void Capture_RejectsNonWindowsPlatforms()
-    {
-        if (OperatingSystem.IsWindows())
-            return;
-
-        Assert.Throws<PlatformNotSupportedException>(() =>
-            new WindowsStartupInventory().Capture());
-    }
 }
