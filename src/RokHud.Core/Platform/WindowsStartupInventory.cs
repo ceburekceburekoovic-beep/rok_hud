@@ -26,7 +26,7 @@ public enum StartupRegistryView
 }
 
 /// <summary>
-/// A discovered startup registration. Command is descriptive data only and is never executed.
+/// A discovered startup registration. CommandOrPath is descriptive data only and is never executed.
 /// </summary>
 public sealed record StartupEntry(
     string Name,
