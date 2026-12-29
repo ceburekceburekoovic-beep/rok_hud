@@ -11,6 +11,18 @@ The Optimize section combines two things that Windows currently scatters across 
 1. RokHud's own optimization and diagnostic workspace.
 2. A curated Settings Hub that opens the relevant native Windows settings pages directly.
 
+## Read-only startup inventory
+
+`WindowsStartupInventory` reads the standard per-user and machine-wide `Run` / `RunOnce` registry locations in the available registry views, plus the user and common Startup folders.
+
+- Registry commands are preserved as descriptive strings without expanding environment variables.
+- Startup-folder items are reported by path; shortcuts are not resolved.
+- Shared registrations returned through both registry views are deduplicated.
+- Separate completeness flags distinguish a complete empty inventory from registry or folder access failures.
+- Discovered commands are never launched, enabled, disabled, deleted, or modified. No elevation is requested.
+
+This is an inventory of standard Windows startup locations, not a claim that every possible autostart mechanism is covered.
+
 ## Current read-only resource-monitor implementation
 
 The first Core telemetry slice is implemented by `WindowsResourceMonitor`:
