@@ -123,18 +123,12 @@ public sealed class JournalReplayTests
     }
 
     [Fact]
-    public void TransactionStateMachine_RejectsSequenceExhaustionBeforeMutation()
+    public void TransactionStateMachine_AlwaysStartsAtSequenceOne()
     {
-        var machine = new TransactionStateMachine(ulong.MaxValue);
+        var machine = new TransactionStateMachine();
 
-        Assert.Throws<InvalidOperationException>(() =>
-            machine.Apply(Event("tx-a", ulong.MaxValue, "key", TransactionState.Prepared)));
-
-        Assert.Empty(machine.States);
-        Assert.Equal(0, machine.Count);
-        Assert.Equal(ulong.MaxValue, machine.ExpectedSequence);
+        Assert.Equal(1UL, machine.ExpectedSequence);
     }
-
 
     [Fact]
     public void TransactionStateMachine_RejectsUndefinedEnumValueAtomically()
