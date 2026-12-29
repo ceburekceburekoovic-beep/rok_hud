@@ -78,6 +78,11 @@
             <Setter Property="SelectionBrush" Value="#71323B"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
         </Style>
+        <Style x:Key="StartupCommandTextStyle" TargetType="TextBlock">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="ToolTip" Value="{Binding RelativeSource={RelativeSource Self}, Path=Text}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
         <Style x:Key="DarkDataGridHeaderStyle" TargetType="DataGridColumnHeader">
             <Setter Property="Background" Value="#141922"/>
             <Setter Property="Foreground" Value="#AEB7C5"/>
@@ -305,6 +310,7 @@
                 </Grid>
 
                 <Grid x:Name="OptimizePage" Visibility="Collapsed">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
                         <Border Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="22"
                                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" VerticalAlignment="Top">
@@ -335,12 +341,52 @@
                         <Border Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="20"
                                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Margin="0,14,0,0">
                             <StackPanel>
+                                <TextBlock Text="Автозагрузка пользователя" FontSize="17" FontWeight="SemiBold"/>
+                                <TextBlock Text="Записи HKCU Run. Отключение переносит запись в резервный раздел ROK HUD, восстановление возвращает исходное значение и тип."
+                                           TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,7,0,12"/>
+                                <DataGrid x:Name="StartupItemsGrid" Height="220" AutoGenerateColumns="False"
+                                          IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
+                                          SelectionMode="Single" SelectionUnit="FullRow"
+                                          Background="{StaticResource PanelBrush}" Foreground="{StaticResource TextBrush}"
+                                          HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                          HorizontalGridLinesBrush="{StaticResource BorderBrush}"
+                                          RowStyle="{StaticResource DarkDataGridRowStyle}"
+                                          CellStyle="{StaticResource DarkDataGridCellStyle}"
+                                          ColumnHeaderStyle="{StaticResource DarkDataGridHeaderStyle}"
+                                          SelectionChanged="StartupItemsGrid_SelectionChanged">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Приложение" Binding="{Binding Name}" Width="190"/>
+                                        <DataGridTextColumn Header="Команда запуска" Binding="{Binding Command}" Width="*" ElementStyle="{StaticResource StartupCommandTextStyle}"/>
+                                        <DataGridTextColumn Header="Состояние" Binding="{Binding State}" Width="90"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="StartupStatusText" Text="Загрузка записей автозагрузки…"
+                                               Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                                    <Button x:Name="RefreshStartupButton" Grid.Column="1" Content="Обновить"
+                                            Margin="10,0,0,0" Style="{StaticResource NavButtonStyle}"
+                                            Click="RefreshStartupButton_Click"/>
+                                    <Button x:Name="ToggleStartupButton" Grid.Column="2" Content="Отключить"
+                                            Margin="10,0,0,0" Style="{StaticResource PrimaryButtonStyle}"
+                                            IsEnabled="False" Click="ToggleStartupButton_Click"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="20"
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Margin="0,14,0,0">
+                            <StackPanel>
                                 <TextBlock Text="Безопасность изменений" FontSize="15" FontWeight="SemiBold"/>
                                 <TextBlock Text="Переключение плана обратимо: в любой момент можно выбрать другой доступный план. Другие системные параметры пока не изменяются."
                                            TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,7,0,0"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
+                    </ScrollViewer>
                 </Grid>
 
                 <Grid x:Name="UpgradePage" Visibility="Collapsed">

@@ -12,6 +12,7 @@ using System.Windows.Threading;
 using RokHud.Core.ProcessIntelligence;
 using RokHud.Windows.Power;
 using RokHud.Windows.Appearance;
+using RokHud.Windows.Startup;
 using Microsoft.Win32;
 
 namespace RokHud.UI;
@@ -21,6 +22,7 @@ public partial class MainWindow : Window
     private readonly IProcessSnapshotProvider _snapshotProvider;
     private readonly PowerPlanProvider _powerPlanProvider = new();
     private readonly WallpaperProvider _wallpaperProvider = new();
+    private readonly StartupItemProvider _startupItemProvider = new();
     private readonly ObservableCollection<ProcessRow> _processes = [];
     private ICollectionView _processView = null!;
     private readonly DispatcherTimer _refreshTimer;
@@ -272,6 +274,92 @@ public partial class MainWindow : Window
             RefreshPowerPlansButton.IsEnabled = true;
         }
     }
+    private async Task RefreshStartupItemsAsync()
+    {
+        RefreshStartupButton.IsEnabled = false;
+        ToggleStartupButton.IsEnabled = false;
+        StartupStatusText.Text = "Чтение автозагрузки пользователя…";
+        try
+        {
+            var items = await Task.Run(() => _startupItemProvider.GetItems());
+            StartupItemsGrid.ItemsSource = items;
+            StartupStatusText.Text = $"Найдено записей: {items.Count}. Только текущий пользователь.";
+            UpdateStartupActionState();
+        }
+        catch (Exception ex)
+        {
+            StartupStatusText.Text = $"Не удалось прочитать автозагрузку: {ex.Message}";
+        }
+        finally
+        {
+            RefreshStartupButton.IsEnabled = true;
+        }
+    }
+
+    private void StartupItemsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        UpdateStartupActionState();
+    }
+
+    private void UpdateStartupActionState()
+    {
+        if (StartupItemsGrid?.SelectedItem is StartupItemInfo selected)
+        {
+            ToggleStartupButton.IsEnabled = true;
+            ToggleStartupButton.Content = selected.IsEnabled ? "Отключить" : "Восстановить";
+        }
+        else if (ToggleStartupButton is not null)
+        {
+            ToggleStartupButton.IsEnabled = false;
+            ToggleStartupButton.Content = "Отключить";
+        }
+    }
+
+    private async void RefreshStartupButton_Click(object sender, RoutedEventArgs e)
+    {
+        await RefreshStartupItemsAsync();
+    }
+
+    private async void ToggleStartupButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (StartupItemsGrid.SelectedItem is not StartupItemInfo selected)
+            return;
+
+        var action = selected.IsEnabled ? "отключить" : "восстановить";
+        var detail = selected.IsEnabled
+            ? "Запись будет перемещена в резервный раздел ROK HUD. Её можно будет восстановить."
+            : "Запись будет возвращена в исходный раздел автозагрузки.";
+
+        var confirmation = MessageBox.Show(
+            $"Вы действительно хотите {action} «{selected.Name}»?\n\n{detail}\n\nКоманда: {selected.Command}",
+            "Подтверждение изменения автозагрузки",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+        if (confirmation != MessageBoxResult.Yes)
+            return;
+
+        ToggleStartupButton.IsEnabled = false;
+        RefreshStartupButton.IsEnabled = false;
+        StartupStatusText.Text = selected.IsEnabled ? "Отключение записи…" : "Восстановление записи…";
+        try
+        {
+            await Task.Run(() => _startupItemProvider.SetEnabled(selected.Name, !selected.IsEnabled));
+            await RefreshStartupItemsAsync();
+            StartupStatusText.Text = selected.IsEnabled
+                ? $"«{selected.Name}» отключена. Запись сохранена для восстановления."
+                : $"«{selected.Name}» восстановлена в автозагрузке.";
+        }
+        catch (Exception ex)
+        {
+            StartupStatusText.Text = $"Не удалось изменить запись: {ex.Message}";
+        }
+        finally
+        {
+            RefreshStartupButton.IsEnabled = true;
+            UpdateStartupActionState();
+        }
+    }
+
     private void NavigationButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: string page })
@@ -314,6 +402,7 @@ public partial class MainWindow : Window
         if (page == "Optimize")
         {
             _ = RefreshPowerPlansAsync();
+            _ = RefreshStartupItemsAsync();
         }
     }
 
