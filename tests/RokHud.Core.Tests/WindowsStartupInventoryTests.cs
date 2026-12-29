@@ -19,9 +19,17 @@ public sealed class WindowsStartupInventoryTests
         Assert.All(snapshot.Entries, entry =>
         {
             Assert.False(string.IsNullOrWhiteSpace(entry.Name));
-            Assert.False(string.IsNullOrWhiteSpace(entry.Command));
+            Assert.False(string.IsNullOrWhiteSpace(entry.CommandOrPath));
             Assert.False(string.IsNullOrWhiteSpace(entry.Location));
         });
+
+        var registryEntries = snapshot.Entries
+            .Where(entry => entry.Source is StartupEntrySource.RegistryRun or StartupEntrySource.RegistryRunOnce)
+            .ToArray();
+        Assert.Equal(registryEntries.Length, registryEntries
+            .Select(entry => (entry.Source, entry.Scope, entry.Name, entry.CommandOrPath))
+            .Distinct()
+            .Count());
 
         var entries = Assert.IsAssignableFrom<IList<StartupEntry>>(snapshot.Entries);
         Assert.Throws<NotSupportedException>(() =>
