@@ -30,7 +30,7 @@ public enum StartupRegistryView
 /// </summary>
 public sealed record StartupEntry(
     string Name,
-    string Command,
+    string CommandOrPath,
     StartupEntrySource Source,
     StartupEntryScope Scope,
     string Location,
@@ -143,6 +143,16 @@ public sealed class WindowsStartupInventory
                     if (string.IsNullOrWhiteSpace(command))
                         continue;
 
+                    // Some Windows registry locations are shared across WOW64 views.
+                    // Keep identical registrations once while retaining genuinely different
+                    // 32-bit and 64-bit command values.
+                    if (entries.Any(existing =>
+                            existing.Source == source &&
+                            existing.Scope == scope &&
+                            string.Equals(existing.Name, valueName, StringComparison.OrdinalIgnoreCase) &&
+                            string.Equals(existing.CommandOrPath, command, StringComparison.Ordinal)))
+                        continue;
+
                     entries.Add(new StartupEntry(
                         valueName,
                         command,
@@ -215,5 +225,5 @@ public sealed class WindowsStartupInventory
 
     private static bool IsReadFailure(Exception exception) =>
         exception is IOException or UnauthorizedAccessException or SecurityException or
-            PlatformNotSupportedException or ObjectDisposedException;
+            PlatformNotSupportedException or ObjectDisposedException or ArgumentException;
 }
