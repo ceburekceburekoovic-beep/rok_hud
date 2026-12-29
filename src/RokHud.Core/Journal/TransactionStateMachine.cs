@@ -33,16 +33,12 @@ public sealed class TransactionStateMachine
     private readonly Dictionary<string, TransactionState> _states = new(StringComparer.Ordinal);
     private readonly ReadOnlyDictionary<string, TransactionState> _readOnlyStates;
     private readonly Dictionary<(string TxId, string IdempotencyKey), EventIdentity> _seenKeys = [];
-    private ulong _expectedSequence;
+    private ulong _expectedSequence = 1;
 
     private sealed record EventIdentity(string EventType, TransactionState TargetState);
 
-    public TransactionStateMachine(ulong expectedSequence = 1)
+    public TransactionStateMachine()
     {
-        if (expectedSequence == 0)
-            throw new ArgumentOutOfRangeException(nameof(expectedSequence), "Sequence numbers start at 1.");
-
-        _expectedSequence = expectedSequence;
         _readOnlyStates = new ReadOnlyDictionary<string, TransactionState>(_states);
     }
 
