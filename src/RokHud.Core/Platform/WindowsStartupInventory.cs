@@ -188,12 +188,9 @@ public sealed class WindowsStartupInventory
 
         try
         {
-            if (!Directory.Exists(folderPath))
-            {
-                complete = false;
-                return;
-            }
-
+            // A missing Startup folder is a valid empty source on some Windows
+            // installations. Enumerate directly so access-denied and I/O failures
+            // remain distinguishable from a missing directory.
             foreach (var path in Directory.EnumerateFileSystemEntries(folderPath))
             {
                 var name = Path.GetFileName(path);
@@ -208,6 +205,10 @@ public sealed class WindowsStartupInventory
                     folderPath,
                     RegistryView: null));
             }
+        }
+        catch (DirectoryNotFoundException)
+        {
+            // An absent Startup folder contributes no entries and is a complete result.
         }
         catch (Exception ex) when (IsReadFailure(ex))
         {
