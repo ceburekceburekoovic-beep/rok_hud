@@ -182,7 +182,8 @@ public sealed class WindowsStartupInventory
     {
         if (string.IsNullOrWhiteSpace(folderPath))
         {
-            complete = false;
+            // Windows may not expose a common Startup folder for this installation.
+            // With no known path there is no folder to enumerate, so this is an empty source.
             return;
         }
 
